@@ -29,6 +29,19 @@ async function addItem(title: string, publicId?: string) {
 describe.skipIf(!hasDatabase)("item public ids", () => {
   beforeEach(() => resetBluebook(db));
 
+  test("are required, as is the slug", async () => {
+    expect(
+      await rows(sql`
+        select column_name, is_nullable from information_schema.columns
+        where table_schema = 'bluebook' and table_name = 'items'
+          and column_name in ('public_id', 'slug')
+        order by column_name`),
+    ).toEqual([
+      { column_name: "public_id", is_nullable: "NO" },
+      { column_name: "slug", is_nullable: "NO" },
+    ]);
+  });
+
   test("gives each new item its own six-character code", async () => {
     const codes = await Promise.all(
       Array.from({ length: 50 }, () => addItem("Same title")),
