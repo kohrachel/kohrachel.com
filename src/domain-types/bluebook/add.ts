@@ -26,18 +26,8 @@ export const previewInputSchema = z.object({
 });
 
 export const addParamsSchema = z.object({
-  text: z.string().trim().max(PASTE_MAX_LENGTH).optional(),
-  url: z.string().trim().max(PASTE_MAX_LENGTH).optional(),
+  text: z.string().trim().max(PASTE_MAX_LENGTH).default(""),
 });
-
-/** What goes in the add page's box when it is opened with a link. */
-export function sharedText({
-  text = "",
-  url = "",
-}: z.output<typeof addParamsSchema>) {
-  const joined = text.includes(url) ? text : `${text} ${url}`;
-  return joined.trim().slice(0, PASTE_MAX_LENGTH);
-}
 
 /** Details that don't have their own column, kept in `items.metadata`. */
 export const itemMetadataSchema = z

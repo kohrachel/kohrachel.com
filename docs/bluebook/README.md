@@ -49,9 +49,9 @@ has that user and they've finished setup. Signing in for real at
 ## Share from iPhone
 
 The add page takes a link in its address: `/add?text=<link or share text>`
-(or `?url=<link>`) fills the box and loads the preview, ready to check and
-save. An iPhone Shortcut uses that to put bluebook in the share menu. A
-website can't add itself there, so the Shortcut is made once on the phone:
+fills the box and loads the preview, ready to check and save. An iPhone
+Shortcut uses that to put bluebook in the share menu. A website can't add
+itself there, so the Shortcut is made once on the phone:
 
 1. In the Shortcuts app, make a new shortcut and name it `bluebook`.
 2. Open its details (the ⓘ button) and turn on **Show in Share Sheet**. In the

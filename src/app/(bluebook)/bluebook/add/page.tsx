@@ -3,7 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { addParamsSchema, sharedText } from "@/domain-types/bluebook/add";
+import { addParamsSchema } from "@/domain-types/bluebook/add";
 import { currentUser } from "@/server/bluebook/auth/gate";
 import { bluebookBasePath } from "@/server/bluebook/paths";
 import { Notice } from "../notice";
@@ -39,7 +39,7 @@ async function AddContent({
   searchParams: Props["searchParams"];
 }) {
   const parsed = addParamsSchema.safeParse(await searchParams);
-  const shared = parsed.success ? sharedText(parsed.data) : "";
+  const shared = parsed.success ? parsed.data.text : "";
   const basePath = await bluebookBasePath();
   return (
     <>
