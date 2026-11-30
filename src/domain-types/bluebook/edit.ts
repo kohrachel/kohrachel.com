@@ -28,9 +28,14 @@ const consumed = {
   consumedPrecision: z.enum(DATE_PRECISIONS),
 };
 export const updateEntryDateSchema = z.object({ id: idSchema, ...consumed });
-export const addEntrySchema = z.object({ itemId: idSchema, ...consumed });
+export const addEntrySchema = z.object({
+  itemId: idSchema,
+  ...consumed,
+  content: z.unknown().optional(),
+});
 
-export type EntryDateInput = z.input<typeof addEntrySchema>;
+export type UpdateEntryDateInput = z.input<typeof updateEntryDateSchema>;
+export type AddEntryInput = z.input<typeof addEntrySchema>;
 
 export type UpdateItemInput = z.input<typeof updateItemSchema>;
 

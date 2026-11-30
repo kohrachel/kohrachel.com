@@ -11,8 +11,9 @@ import {
   setFavoriteSchema,
   updateEntryDateSchema,
   updateItemSchema,
+  type AddEntryInput,
   type EditResult,
-  type EntryDateInput,
+  type UpdateEntryDateInput,
   type UpdateItemInput,
 } from "@/domain-types/bluebook/edit";
 import { ITEM_LISTS_TAG, itemTag } from "@/services/bluebook/items/cache-tags";
@@ -51,14 +52,14 @@ export async function deleteEntry(input: { id: number }): Promise<EditResult> {
 }
 
 export async function updateEntryDate(
-  input: Omit<EntryDateInput, "itemId"> & { id: number },
+  input: UpdateEntryDateInput,
 ): Promise<EditResult> {
   return edit(updateEntryDateSchema, input, (parsed, actor) =>
     updateEntryDateService(actor, parsed),
   );
 }
 
-export async function addEntry(input: EntryDateInput): Promise<EditResult> {
+export async function addEntry(input: AddEntryInput): Promise<EditResult> {
   return edit(addEntrySchema, input, (parsed, actor) =>
     addEntryService(actor, parsed),
   );
