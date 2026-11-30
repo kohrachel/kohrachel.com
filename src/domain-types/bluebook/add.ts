@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { DetailsResult } from "./details";
+import type { ItemAddress } from "./items";
 import type { CommonPlatform } from "./links";
 
 export const DATE_PRECISIONS = ["day", "month", "year"] as const;
@@ -62,7 +63,7 @@ export type SaveInput = z.input<typeof saveInputSchema>;
 export type ParsedSaveInput = z.output<typeof saveInputSchema>;
 
 /** An item that already has this link, shown so the form can say so. */
-export type ExistingItem = {
+export type ExistingItem = ItemAddress & {
   id: number;
   title: string;
   creator: string | null;
@@ -101,6 +102,8 @@ export type SaveResult =
       ok: true;
       outcome: SaveOutcome;
       itemId: number;
+      /** Where the saved item's page is. */
+      address: ItemAddress;
       entryId: number;
       /** Set if the link saved but the entry's text didn't. */
       textError?: string;

@@ -23,6 +23,8 @@ import { pickSnippet, searchWords } from "./snippet";
 
 type Row = {
   id: string;
+  public_id: string;
+  slug: string;
   title: string;
   creator: string | null;
   platform: string;
@@ -120,7 +122,7 @@ export async function searchItemsService({
     : sql``;
 
   const { rows } = await db.execute<Row>(sql`
-    select i.id, i.title, i.creator, i.platform, ${isFavorite} as is_favorite,
+    select i.id, i.public_id, i.slug, i.title, i.creator, i.platform, ${isFavorite} as is_favorite,
       i.metadata->'thumbnailUrl' as thumbnail_url,
       i.metadata->'durationSeconds' as duration_seconds,
       i.metadata->'width' as width,
@@ -147,6 +149,8 @@ export async function searchItemsService({
 
   return rows.map((row) => ({
     id: Number(row.id),
+    publicId: row.public_id,
+    slug: row.slug,
     title: row.title,
     creator: row.creator,
     platform: row.platform,

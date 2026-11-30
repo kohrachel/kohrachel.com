@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ExistingItem, PreviewResult } from "@/domain-types/bluebook/add";
 import { COMMON_PLATFORM_NAMES } from "@/domain-types/bluebook/links";
 import { formatDateShort } from "@/lib/bluebook/format";
+import { itemPath } from "@/lib/bluebook/item-path";
 import { Notice } from "../notice";
 
 /** What the preview found that you should know before saving. */
@@ -60,7 +61,7 @@ function ExistingView({
         </>
       ) : (
         <>
-          <Link href={`${basePath}/item/${existing.id}`} className="bb-link">
+          <Link href={itemPath(basePath, existing)} className="bb-link">
             {existing.title}
           </Link>
           . {last}Saving adds your entry to it.

@@ -1,10 +1,11 @@
 import Link from "next/link";
-import type { ItemPageData } from "@/domain-types/bluebook/items";
+import type { ItemPageData, LinkedItem } from "@/domain-types/bluebook/items";
 import {
   formatDateLong,
   formatDateShort,
   isoDateAt,
 } from "@/lib/bluebook/format";
+import { itemPath } from "@/lib/bluebook/item-path";
 
 /** "Links out" and "Mentioned in", both built from `@` mentions. */
 export function Connections({
@@ -24,7 +25,7 @@ export function Connections({
           <ul className="bb-links__list">
             {linksOut.map((linked) => (
               <li key={linked.id}>
-                <LinkRow id={linked.id} title={linked.title} basePath={basePath} />
+                <LinkRow item={linked.item} basePath={basePath} />
               </li>
             ))}
           </ul>
@@ -36,11 +37,7 @@ export function Connections({
           <ul className="bb-links__list">
             {mentionedIn.map((mention, index) => (
               <li key={index}>
-                <LinkRow
-                  id={mention.itemId}
-                  title={mention.title}
-                  basePath={basePath}
-                >
+                <LinkRow item={mention.item} basePath={basePath}>
                   <div className="bb-linkrow__context">
                     <time
                       className="bb-stamp"
@@ -76,20 +73,21 @@ export function Connections({
 
 /** A linked item, or "[removed]" once it's deleted. */
 function LinkRow({
-  id,
-  title,
+  item,
   basePath,
   children,
 }: {
-  id: number;
-  title: string | null;
+  item: LinkedItem;
   basePath: string;
   children?: React.ReactNode;
 }) {
   const pic = (
-    <span aria-hidden="true" className="bb-linkrow__pic bb-linkrow__pic--note" />
+    <span
+      aria-hidden="true"
+      className="bb-linkrow__pic bb-linkrow__pic--note"
+    />
   );
-  if (title === null) {
+  if (item === null) {
     return (
       <div className="bb-linkrow bb-linkrow--removed">
         {pic}
@@ -100,9 +98,9 @@ function LinkRow({
     );
   }
   return (
-    <Link href={`${basePath}/item/${id}`} className="bb-linkrow">
+    <Link href={itemPath(basePath, item)} className="bb-linkrow">
       {pic}
-      <p className="bb-linkrow__title">{title}</p>
+      <p className="bb-linkrow__title">{item.title}</p>
       {children}
     </Link>
   );

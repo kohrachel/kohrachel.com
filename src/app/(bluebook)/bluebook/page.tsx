@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { COMMON_PLATFORM_NAMES } from "@/domain-types/bluebook/links";
+import { itemPath } from "@/lib/bluebook/item-path";
 import {
   OTHER_PLATFORMS,
   SEARCH_MAX_WORDS,
@@ -133,7 +134,7 @@ async function Home({ searchParams }: { searchParams: Props["searchParams"] }) {
             render: (tape) => (
               <ItemCard
                 item={item}
-                href={`${basePath}/item/${item.id}`}
+                href={itemPath(basePath, item)}
                 words={words}
                 tape={tape}
               />

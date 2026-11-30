@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { DatePrecision } from "./add";
+import type { ItemAddress } from "./items";
 import type { CommonPlatform } from "./links";
 
 /** The platform filter's value for every site that isn't a common platform. */
@@ -36,7 +37,7 @@ export type SearchInput = {
   limit?: number;
 };
 
-export type SearchResult = {
+export type SearchResult = ItemAddress & {
   id: number;
   title: string;
   creator: string | null;

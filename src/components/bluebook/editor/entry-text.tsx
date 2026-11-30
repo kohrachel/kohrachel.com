@@ -1,6 +1,8 @@
 import type { JSONContent } from "@tiptap/core";
 import { renderToReactElement } from "@tiptap/static-renderer/pm/react";
 import Link from "next/link";
+import type { LinkedItem } from "@/domain-types/bluebook/items";
+import { itemPath } from "@/lib/bluebook/item-path";
 import { ENTRY_EXTENSIONS } from "./extensions";
 
 /**
@@ -11,12 +13,12 @@ import { ENTRY_EXTENSIONS } from "./extensions";
 export function EntryText({
   content,
   edited,
-  mentionedTitles,
+  mentionedItems,
   basePath,
 }: {
   content: JSONContent | null;
   edited: boolean;
-  mentionedTitles: Record<number, string | null>;
+  mentionedItems: Record<number, LinkedItem>;
   basePath: string;
 }) {
   if (!content) {
@@ -43,11 +45,10 @@ export function EntryText({
           },
           nodeMapping: {
             mention: ({ node }) => {
-              const id = Number(node.attrs.id);
-              const title = mentionedTitles[id];
-              return title ? (
-                <Link href={`${basePath}/item/${id}`} className="bb-mention">
-                  {title}
+              const item = mentionedItems[Number(node.attrs.id)];
+              return item ? (
+                <Link href={itemPath(basePath, item)} className="bb-mention">
+                  {item.title}
                 </Link>
               ) : (
                 <span className="bb-mention bb-mention--removed">

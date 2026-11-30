@@ -2,7 +2,7 @@ import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import type { ItemPageData } from "@/domain-types/bluebook/items";
 import { CommonPlatform } from "@/domain-types/bluebook/links";
@@ -13,6 +13,11 @@ import {
   isoDateAt,
   timesInWords,
 } from "@/lib/bluebook/format";
+import {
+  isCurrentSegment,
+  itemPath,
+  publicIdFrom,
+} from "@/lib/bluebook/item-path";
 import { canDeleteItem, canEditEntry } from "@/lib/bluebook/permissions";
 import { sizeOf, thumbnailFrame } from "@/lib/bluebook/thumbnail";
 import { currentUser } from "@/server/bluebook/auth/gate";
@@ -36,7 +41,7 @@ import {
   ItemTools,
 } from "./owner-tools";
 
-type Props = PageProps<"/bluebook/item/[id]">;
+type Props = PageProps<"/bluebook/item/[slug]">;
 type Entry = ItemPageData["entries"][number];
 
 const READ_PLATFORMS: string[] = [
@@ -71,19 +76,21 @@ function ItemLoading() {
 }
 
 async function loadItem(params: Props["params"]) {
-  const { id } = await params;
-  const number = Number(id);
-  return /^\d+$/.test(id) && Number.isSafeInteger(number)
-    ? getItem(number)
-    : null;
+  const publicId = publicIdFrom((await params).slug);
+  return publicId ? getItem(publicId) : null;
 }
 
 async function ItemContent({ params }: { params: Props["params"] }) {
   const item = await loadItem(params);
   if (!item) notFound();
 
-  const embed = embedFor(item.normalizedUrl, item.metadata);
   const basePath = await bluebookBasePath();
+  // An old title's slug, or none, still finds the item by its code.
+  if (!isCurrentSegment((await params).slug, item)) {
+    permanentRedirect(itemPath(basePath, item));
+  }
+
+  const embed = embedFor(item.normalizedUrl, item.metadata);
   const vertical = !!embed && embed.height > embed.width;
   const verb = embed
     ? "Watched"
@@ -303,7 +310,7 @@ function EntryLog({
             <EntryText
               content={entry.plainText ? entry.content : null}
               edited={!!entry.contentEditedAt}
-              mentionedTitles={item.mentionedTitles}
+              mentionedItems={item.mentionedItems}
               basePath={basePath}
             />
           );

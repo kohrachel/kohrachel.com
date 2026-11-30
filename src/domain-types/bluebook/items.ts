@@ -1,8 +1,14 @@
 import type { JSONContent } from "@tiptap/core";
 import type { DatePrecision } from "./add";
 
+/** What an item's address is built from: `/item/<slug>-<publicId>`. */
+export type ItemAddress = { publicId: string; slug: string };
+
+/** An item that's linked to, with its current title; `null` once deleted. */
+export type LinkedItem = (ItemAddress & { title: string }) | null;
+
 /** An item and its entries, as its page shows them. */
-export type ItemPageData = {
+export type ItemPageData = ItemAddress & {
   id: number;
   url: string;
   normalizedUrl: string;
@@ -22,17 +28,17 @@ export type ItemPageData = {
     contentEditedAt: Date | null;
     author: { id: number; username: string; displayName: string };
   }[];
-  /** Current titles of the items its entries mention; `null` if deleted. */
-  mentionedTitles: Record<number, string | null>;
+  /** The items its entries mention, by id. */
+  mentionedItems: Record<number, LinkedItem>;
   /** Items its entries mention, most recently mentioned first. */
-  linksOut: { id: number; title: string | null }[];
+  linksOut: { id: number; item: LinkedItem }[];
   /**
    * Other items' entries that mention it, newest first. A deleted item's
-   * title is `null` and its sentence empty.
+   * sentence is empty.
    */
   mentionedIn: {
     itemId: number;
-    title: string | null;
+    item: LinkedItem;
     consumedOn: string;
     consumedPrecision: DatePrecision;
     context: string;
