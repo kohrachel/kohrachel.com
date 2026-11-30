@@ -5,6 +5,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { useRouter } from "next/navigation";
 import { useLayoutEffect, useRef, useState, useTransition } from "react";
 import type { PreviewResult } from "@/domain-types/bluebook/add";
+import { itemPath } from "@/lib/bluebook/item-path";
 import { sizeOf, thumbnailFrame } from "@/lib/bluebook/thumbnail";
 import { previewLink } from "@/server/bluebook/add";
 import { Notice } from "../notice";
@@ -66,9 +67,9 @@ export function PasteFlow({ basePath }: { basePath: string }) {
     setFailed(false);
   }
 
-  function onSaved({ itemId }: Saved) {
+  function onSaved({ address }: Saved) {
     saved.current = true;
-    router.push(`${basePath}/item/${itemId}`);
+    router.push(itemPath(basePath, address));
   }
 
   const ready = result?.ok && !pending ? result : null;

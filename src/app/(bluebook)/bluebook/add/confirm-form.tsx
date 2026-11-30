@@ -22,7 +22,9 @@ import {
   publishedAtFromInput,
   type ConsumedDate,
 } from "@/lib/bluebook/dates";
+import type { ItemAddress } from "@/domain-types/bluebook/items";
 import { formatDuration } from "@/lib/bluebook/format";
+import { itemPath } from "@/lib/bluebook/item-path";
 import { saveLink } from "@/server/bluebook/add";
 import { ConsumedField, today } from "../consumed-field";
 import { Notice } from "../notice";
@@ -90,7 +92,7 @@ export function ConfirmForm({
 
   const [text, setText] = useState<EntryEditorValue | null>(null);
   const [textFailure, setTextFailure] = useState<{
-    itemId: number;
+    address: ItemAddress;
     message: string;
   } | null>(null);
 
@@ -134,7 +136,10 @@ export function ConfirmForm({
         if (!result.ok) setError(result.error);
         // Stay here, so the text isn't lost.
         else if (result.textError) {
-          setTextFailure({ itemId: result.itemId, message: result.textError });
+          setTextFailure({
+            address: result.address,
+            message: result.textError,
+          });
         } else onSaved(result);
       } catch {
         setError("Couldn't save. Try again, or check you're still logged in.");
@@ -251,7 +256,7 @@ export function ConfirmForm({
         >
           Copy your text, then{" "}
           <Link
-            href={`${basePath}/item/${textFailure.itemId}`}
+            href={itemPath(basePath, textFailure.address)}
             className="bb-link"
           >
             open the item

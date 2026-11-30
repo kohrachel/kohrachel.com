@@ -39,6 +39,8 @@ type Row = Record<string, unknown>;
 const rows = async (query: ReturnType<typeof sql>) =>
   (await db.execute<Row>(query)).rows;
 
+const CODE = expect.stringMatching(/^[a-z0-9]{6}$/);
+
 describe.skipIf(!hasDatabase)("saving a link", () => {
   beforeEach(async () => {
     await resetBluebook(db);
@@ -50,6 +52,7 @@ describe.skipIf(!hasDatabase)("saving a link", () => {
       ok: true,
       outcome: "created",
       itemId: 1,
+      address: { publicId: CODE, slug: "never-gonna-give-you-up" },
       entryId: 1,
     });
 
@@ -86,6 +89,7 @@ describe.skipIf(!hasDatabase)("saving a link", () => {
       ok: true,
       outcome: "added_entry",
       itemId: 1,
+      address: { publicId: CODE, slug: "never-gonna-give-you-up" },
       entryId: 2,
     });
 
@@ -103,6 +107,7 @@ describe.skipIf(!hasDatabase)("saving a link", () => {
       ok: true,
       outcome: "restored",
       itemId: 1,
+      address: { publicId: CODE, slug: "restored-title" },
       entryId: 2,
     });
 

@@ -43,6 +43,8 @@ export async function findItem(
   const [row] = await db
     .select({
       id: items.id,
+      publicId: items.publicId,
+      slug: items.slug,
       title: items.title,
       creator: items.creator,
       platform: items.platform,

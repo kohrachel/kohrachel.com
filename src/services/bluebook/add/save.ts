@@ -50,10 +50,18 @@ export async function saveLinkService(
       .insert(items)
       .values({ ...fields, normalizedUrl })
       .onConflictDoNothing({ target: items.normalizedUrl })
-      .returning({ id: items.id });
+      .returning({
+        id: items.id,
+        publicId: items.publicId,
+        slug: items.slug,
+      });
 
     const reused = created
-      ? { itemId: created.id, outcome: "created" as const }
+      ? {
+          itemId: created.id,
+          address: { publicId: created.publicId, slug: created.slug },
+          outcome: "created" as const,
+        }
       : await reuseItem(tx, actor, normalizedUrl, fields);
     if (!reused) {
       return {
@@ -62,7 +70,7 @@ export async function saveLinkService(
           "This was deleted, and others had logged it, so only the owner or an admin can bring it back.",
       };
     }
-    const { itemId, outcome } = reused;
+    const { itemId, address, outcome } = reused;
 
     await setUserFavorite(tx, actor.id, itemId, input.isFavorite);
     const [entry] = await tx
@@ -74,7 +82,7 @@ export async function saveLinkService(
         consumedPrecision: input.consumedPrecision,
       })
       .returning({ id: entries.id });
-    return { ok: true, outcome, itemId, entryId: entry.id };
+    return { ok: true, outcome, itemId, address, entryId: entry.id };
   });
 }
 
@@ -93,15 +101,24 @@ async function reuseItem(
   },
 ) {
   const [current] = await tx
-    .select({ id: items.id, deletedAt: items.deletedAt })
+    .select({
+      id: items.id,
+      publicId: items.publicId,
+      slug: items.slug,
+      deletedAt: items.deletedAt,
+    })
     .from(items)
     .where(eq(items.normalizedUrl, normalizedUrl))
     .for("update");
   if (!current.deletedAt) {
-    return { itemId: current.id, outcome: "added_entry" as const };
+    return {
+      itemId: current.id,
+      address: { publicId: current.publicId, slug: current.slug },
+      outcome: "added_entry" as const,
+    };
   }
   if (!canDeleteItem(actor, await itemAuthorIds(tx, current.id))) return null;
-  await tx
+  const [restored] = await tx
     .update(items)
     .set({
       ...fields,
@@ -109,8 +126,13 @@ async function reuseItem(
       deletedAt: null,
       updatedAt: sql`now()`,
     })
-    .where(eq(items.id, current.id));
-  return { itemId: current.id, outcome: "restored" as const };
+    .where(eq(items.id, current.id))
+    .returning({ publicId: items.publicId, slug: items.slug });
+  return {
+    itemId: current.id,
+    address: restored,
+    outcome: "restored" as const,
+  };
 }
 
 function withoutEmpty(metadata: Record<string, unknown>) {

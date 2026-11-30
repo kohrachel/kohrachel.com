@@ -1,23 +1,27 @@
 import "server-only";
-import { and, asc, desc, eq, inArray, isNull, max } from "drizzle-orm";
+import { asc, desc, eq, inArray, max } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db";
 import { entries, favorites, items, mentions, users } from "@/db/schema";
-import type { ItemPageData } from "@/domain-types/bluebook/items";
+import type { ItemPageData, LinkedItem } from "@/domain-types/bluebook/items";
 import { mentionedItemIds } from "@/services/bluebook/entries/content";
 import { itemTag } from "./cache-tags";
 
 /**
- * An item with its entries (newest first), the items they mention, and the
- * other items' entries that mention it; `null` if missing or deleted.
+ * The item with this public code, with its entries (newest first), the items
+ * they mention, and the other items' entries that mention it; `null` if
+ * missing or deleted.
  */
-export async function getItemService(id: number): Promise<ItemPageData | null> {
-  cacheTag(itemTag(id));
+export async function getItemService(
+  publicId: string,
+): Promise<ItemPageData | null> {
   cacheLife("hours");
 
-  const [item] = await db
+  const [row] = await db
     .select({
       id: items.id,
+      publicId: items.publicId,
+      slug: items.slug,
       url: items.url,
       normalizedUrl: items.normalizedUrl,
       platform: items.platform,
@@ -25,10 +29,16 @@ export async function getItemService(id: number): Promise<ItemPageData | null> {
       creator: items.creator,
       publishedAt: items.publishedAt,
       metadata: items.metadata,
+      deletedAt: items.deletedAt,
     })
     .from(items)
-    .where(and(eq(items.id, id), isNull(items.deletedAt)));
-  if (!item) return null;
+    .where(eq(items.publicId, publicId));
+  if (!row) return null;
+  // Tagged even when deleted, so restoring it refreshes the page.
+  cacheTag(itemTag(row.id));
+  const { deletedAt, ...item } = row;
+  if (deletedAt) return null;
+  const { id } = item;
 
   const itemEntries = await db
     .select({
@@ -64,44 +74,31 @@ export async function getItemService(id: number): Promise<ItemPageData | null> {
   for (const mentionedId of ids) cacheTag(itemTag(mentionedId));
   const mentioned = ids.length
     ? await db
-        .select({
-          id: items.id,
-          title: items.title,
-          deletedAt: items.deletedAt,
-        })
+        .select({ id: items.id, ...linkedFields })
         .from(items)
         .where(inArray(items.id, ids))
     : [];
-  const mentionedTitles = Object.fromEntries(
-    mentioned.map(({ id, title, deletedAt }) => [id, deletedAt ? null : title]),
+  const mentionedItems = Object.fromEntries(
+    mentioned.map((linked) => [linked.id, linkedItem(linked)]),
   );
 
   const latestMention = max(entries.consumedOn);
   const linksOut = (
     await db
-      .select({
-        id: items.id,
-        title: items.title,
-        deletedAt: items.deletedAt,
-        latestMention,
-      })
+      .select({ id: items.id, ...linkedFields, latestMention })
       .from(mentions)
       .innerJoin(entries, eq(entries.id, mentions.entryId))
       .innerJoin(items, eq(items.id, mentions.targetItemId))
       .where(eq(entries.itemId, id))
       .groupBy(items.id)
       .orderBy(desc(latestMention), asc(items.id))
-  ).map(({ id: targetId, title, deletedAt }) => ({
-    id: targetId,
-    title: deletedAt ? null : title,
-  }));
+  ).map((linked) => ({ id: linked.id, item: linkedItem(linked) }));
 
   const mentionedIn = (
     await db
       .select({
         itemId: items.id,
-        title: items.title,
-        deletedAt: items.deletedAt,
+        ...linkedFields,
         consumedOn: entries.consumedOn,
         consumedPrecision: entries.consumedPrecision,
         context: mentions.context,
@@ -111,10 +108,12 @@ export async function getItemService(id: number): Promise<ItemPageData | null> {
       .innerJoin(items, eq(items.id, entries.itemId))
       .where(eq(mentions.targetItemId, id))
       .orderBy(desc(entries.consumedOn), desc(entries.id))
-  ).map(({ deletedAt, title, context, ...mention }) => ({
-    ...mention,
-    title: deletedAt ? null : title,
-    context: deletedAt ? "" : context,
+  ).map((mention) => ({
+    itemId: mention.itemId,
+    item: linkedItem(mention),
+    consumedOn: mention.consumedOn,
+    consumedPrecision: mention.consumedPrecision,
+    context: mention.deletedAt ? "" : mention.context,
   }));
 
   // Linked items' titles show here, so their changes refresh this page.
@@ -133,8 +132,29 @@ export async function getItemService(id: number): Promise<ItemPageData | null> {
       },
     })),
     favoritedBy,
-    mentionedTitles,
+    mentionedItems,
     linksOut,
     mentionedIn,
   };
+}
+
+const linkedFields = {
+  publicId: items.publicId,
+  slug: items.slug,
+  title: items.title,
+  deletedAt: items.deletedAt,
+};
+
+function linkedItem({
+  publicId,
+  slug,
+  title,
+  deletedAt,
+}: {
+  publicId: string;
+  slug: string;
+  title: string;
+  deletedAt: Date | null;
+}): LinkedItem {
+  return deletedAt ? null : { publicId, slug, title };
 }
