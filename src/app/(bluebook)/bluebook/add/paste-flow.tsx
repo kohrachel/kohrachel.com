@@ -3,8 +3,18 @@
 import { MagicWand01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useRouter } from "next/navigation";
-import { useLayoutEffect, useRef, useState, useTransition } from "react";
-import type { PreviewResult } from "@/domain-types/bluebook/add";
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
+import {
+  PASTE_MAX_LENGTH,
+  type PreviewResult,
+} from "@/domain-types/bluebook/add";
 import { itemPath } from "@/lib/bluebook/item-path";
 import { sizeOf, thumbnailFrame } from "@/lib/bluebook/thumbnail";
 import { previewLink } from "@/server/bluebook/add";
@@ -19,10 +29,19 @@ import {
 } from "./confirm-form";
 import { platformLabel, PreviewView } from "./preview-view";
 
-/** `basePath` is where bluebook's pages start on this host. */
-export function PasteFlow({ basePath }: { basePath: string }) {
+/**
+ * `basePath` is where bluebook's pages start on this host. `initialText` is a
+ * link the page was opened with; it is previewed straight away.
+ */
+export function PasteFlow({
+  basePath,
+  initialText = "",
+}: {
+  basePath: string;
+  initialText?: string;
+}) {
   const router = useRouter();
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialText);
   const [result, setResult] = useState<PreviewResult | null>(null);
   const [draft, setDraft] = useState<Draft>({ title: "", creator: "" });
   const [failed, setFailed] = useState(false);
@@ -59,6 +78,14 @@ export function PasteFlow({ basePath }: { basePath: string }) {
       }
     });
   }
+
+  const previewed = useRef(false);
+  const previewInitialText = useEffectEvent(() => {
+    if (previewed.current || !initialText) return;
+    previewed.current = true;
+    preview();
+  });
+  useEffect(() => previewInitialText(), []);
 
   function clear() {
     setText("");
@@ -110,9 +137,9 @@ export function PasteFlow({ basePath }: { basePath: string }) {
                 }
               }}
               rows={2}
-              maxLength={5000}
+              maxLength={PASTE_MAX_LENGTH}
               required
-              autoFocus
+              autoFocus={!initialText}
               placeholder="https://…"
               className="bb-input"
             />

@@ -19,9 +19,25 @@ export const optionalText = (max: number) =>
 export const itemTitleSchema = z.string().trim().min(1, "Add a title").max(500);
 export const publishedAtSchema = z.iso.datetime({ offset: true }).nullable();
 
+export const PASTE_MAX_LENGTH = 5000;
+
 export const previewInputSchema = z.object({
-  text: z.string().trim().min(1, "Paste a link").max(5000),
+  text: z.string().trim().min(1, "Paste a link").max(PASTE_MAX_LENGTH),
 });
+
+export const addParamsSchema = z.object({
+  text: z.string().trim().max(PASTE_MAX_LENGTH).optional(),
+  url: z.string().trim().max(PASTE_MAX_LENGTH).optional(),
+});
+
+/** What goes in the add page's box when it is opened with a link. */
+export function sharedText({
+  text = "",
+  url = "",
+}: z.output<typeof addParamsSchema>) {
+  const joined = text.includes(url) ? text : `${text} ${url}`;
+  return joined.trim().slice(0, PASTE_MAX_LENGTH);
+}
 
 /** Details that don't have their own column, kept in `items.metadata`. */
 export const itemMetadataSchema = z
