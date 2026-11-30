@@ -301,7 +301,7 @@ function EntryLog({
           )}
         </div>
         <Suspense fallback={null}>
-          <ViewerAddEntry itemId={item.id} />
+          <ViewerAddEntry itemId={item.id} basePath={basePath} />
         </Suspense>
       </div>
       <ol className="bb-sheet">
@@ -473,12 +473,19 @@ async function OwnerItemTools({
   );
 }
 
-async function ViewerAddEntry({ itemId }: { itemId: number }) {
+async function ViewerAddEntry({
+  itemId,
+  basePath,
+}: {
+  itemId: number;
+  basePath: string;
+}) {
   const user = await currentUser();
   if (!user) return null;
   return (
     <AddEntryButton
       itemId={itemId}
+      basePath={basePath}
       who={<Who label="Writing as" person={user} />}
     />
   );

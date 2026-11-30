@@ -3,7 +3,11 @@
 import { useRouter } from "next/navigation";
 import { PlusSignIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useState, useTransition, type ReactNode } from "react";
+import { useId, useState, useTransition, type ReactNode } from "react";
+import {
+  EntryEditor,
+  type EntryEditorValue,
+} from "@/components/bluebook/editor";
 import type { DatePrecision } from "@/domain-types/bluebook/add";
 import type { EditResult } from "@/domain-types/bluebook/edit";
 import {
@@ -332,14 +336,15 @@ export function EntryDateButton({
 /** Adds an entry, for watching or reading it again, without pasting the link. */
 export function AddEntryButton({
   itemId,
+  basePath,
   who,
 }: {
   itemId: number;
+  basePath: string;
   /** "Writing as" you, shown while adding. */
   who?: ReactNode;
 }) {
   const [adding, setAdding] = useState(false);
-  const { error, pending, run } = useEdit();
   if (!adding) {
     return (
       <button
@@ -353,21 +358,93 @@ export function AddEntryButton({
     );
   }
   return (
-    <EntryDateForm
-      initial={today()}
-      label="When did you watch or read it again?"
-      submitLabel="Add entry"
+    <AddEntryForm
+      itemId={itemId}
+      basePath={basePath}
       who={who}
-      pending={pending}
-      error={error}
-      onCancel={() => setAdding(false)}
-      onSave={(date) =>
-        run(
-          () => addEntry({ itemId, ...date }),
-          () => setAdding(false),
-        )
-      }
+      onDone={() => setAdding(false)}
     />
+  );
+}
+
+/**
+ * A date and optional text, saved together. Escape doesn't cancel, since it
+ * also closes the `@` picker and would lose the text.
+ */
+function AddEntryForm({
+  itemId,
+  basePath,
+  who,
+  onDone,
+}: {
+  itemId: number;
+  basePath: string;
+  who?: ReactNode;
+  onDone: () => void;
+}) {
+  const textLabelId = useId();
+  const [initial] = useState(today);
+  const [consumed, setConsumed] = useState<ConsumedDate | null>(initial);
+  const [text, setText] = useState<EntryEditorValue | null>(null);
+  const { error, pending, run } = useEdit();
+
+  function save() {
+    if (!consumed || pending) return;
+    const content = text && !text.isEmpty ? text.content : undefined;
+    run(() => addEntry({ itemId, ...consumed, content }), onDone);
+  }
+
+  return (
+    <form
+      className="bb-dateform"
+      onSubmit={(event) => {
+        event.preventDefault();
+        save();
+      }}
+    >
+      {who}
+      <ConsumedField
+        initial={initial}
+        onChange={setConsumed}
+        label="When did you watch or read it again?"
+      />
+      <div className="bb-field">
+        <span className="bb-field__head">
+          <span className="bb-label" id={textLabelId}>
+            What did you think?
+          </span>
+          <span className="bb-hint">
+            Optional · type @ to mention something you&apos;ve saved
+          </span>
+        </span>
+        <EntryEditor
+          onChange={setText}
+          excludeItemId={itemId}
+          basePath={basePath}
+          placeholder="A line or a page, now or later."
+          labelledBy={textLabelId}
+          autofocus
+        />
+      </div>
+      {error && <Notice kind="error" title={error} />}
+      <div className="bb-row">
+        <button
+          type="submit"
+          disabled={pending || !consumed}
+          className={buttonClass}
+        >
+          {pending ? "Saving…" : "Add entry"}
+        </button>
+        <button
+          type="button"
+          disabled={pending}
+          onClick={onDone}
+          className={quietButtonClass}
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
   );
 }
 
@@ -376,7 +453,6 @@ function EntryDateForm({
   initial,
   label,
   submitLabel,
-  who,
   pending,
   error,
   onCancel,
@@ -385,7 +461,6 @@ function EntryDateForm({
   initial: ConsumedDate;
   label: string;
   submitLabel: string;
-  who?: ReactNode;
   pending: boolean;
   error: string | null;
   onCancel: () => void;
@@ -403,7 +478,6 @@ function EntryDateForm({
         if (event.key === "Escape" && !pending) onCancel();
       }}
     >
-      {who}
       <ConsumedField
         initial={initial}
         onChange={setConsumed}

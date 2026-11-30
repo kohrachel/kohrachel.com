@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test";
+import type { JSONContent } from "@tiptap/core";
 import { sql } from "drizzle-orm";
 
 // Runs only against a local test database: TEST_DATABASE_URL, with the
@@ -176,6 +177,93 @@ describe.skipIf(!hasDatabase)("editing an item", () => {
         select consumed_on::text as on, consumed_precision as precision
         from bluebook.entries where id = 3`),
     ).toEqual([{ on: "2023-01-01", precision: "year" }]);
+  });
+
+  describe("adding an entry with text", () => {
+    const date = {
+      consumedOn: "2025-01-01",
+      consumedPrecision: "day" as const,
+    };
+    const doc = (...content: JSONContent[]): JSONContent => ({
+      type: "doc",
+      content: [{ type: "paragraph", content }],
+    });
+    const entryCount = async () =>
+      (await rows(sql`select count(*)::int as n from bluebook.entries`))[0].n;
+
+    beforeEach(async () => {
+      await db.execute(sql`
+        insert into bluebook.items (url, normalized_url, title)
+        values ('b', 'https://example.com/b', 'Mars')`);
+    });
+
+    test("saves its text and mentions, and reports the items mentioned", async () => {
+      const result = await addEntryService(MEMBER, {
+        itemId: 1,
+        ...date,
+        content: doc(
+          { type: "text", text: "Pairs with " },
+          { type: "mention", attrs: { id: "2", label: "old" } },
+        ),
+      });
+      expect(result).toEqual({
+        ok: true,
+        itemId: 1,
+        alsoChangedItemIds: [1, 2],
+      });
+      expect(
+        await rows(sql`
+          select user_id::int as author, consumed_on::text as on, plain_text,
+                 content_edited_at is not null as edited
+          from bluebook.entries where id = 3`),
+      ).toEqual([
+        {
+          author: 3,
+          on: "2025-01-01",
+          plain_text: "Pairs with @Mars",
+          edited: false,
+        },
+      ]);
+      expect(
+        await rows(sql`
+          select entry_id::int as entry, target_item_id::int as target, context
+          from bluebook.mentions`),
+      ).toEqual([{ entry: 3, target: 2, context: "Pairs with @Mars" }]);
+    });
+
+    test("invalid text adds nothing", async () => {
+      expect(
+        await addEntryService(MEMBER, {
+          itemId: 1,
+          ...date,
+          content: { type: "doc", content: [{ type: "image" }] },
+        }),
+      ).toEqual({ ok: false, error: "That text can't be saved." });
+      expect(await entryCount()).toBe(2);
+    });
+
+    test("adds nothing if saving the text fails", async () => {
+      await db.execute(sql`
+        alter table bluebook.entries
+        add constraint test_no_boom check (plain_text <> 'boom')`);
+      try {
+        const adding = addEntryService(MEMBER, {
+          itemId: 1,
+          ...date,
+          content: doc({ type: "text", text: "boom" }),
+        });
+        expect(
+          await adding.then(
+            () => "saved",
+            () => "failed",
+          ),
+        ).toBe("failed");
+        expect(await entryCount()).toBe(2);
+      } finally {
+        await db.execute(sql`
+          alter table bluebook.entries drop constraint test_no_boom`);
+      }
+    });
   });
 
   test("doesn't change or add entries of missing or deleted items", async () => {

@@ -10,6 +10,8 @@ import {
   canEditEntry,
   type Actor,
 } from "@/lib/bluebook/permissions";
+import { cleanEntryContent } from "@/services/bluebook/entries/content";
+import { writeEntryText } from "@/services/bluebook/entries/save-text";
 import { setUserFavorite } from "./favorites";
 
 const NOT_FOUND: EditResult = { ok: false, error: "That item doesn't exist." };
@@ -197,26 +199,44 @@ export async function updateEntryDateService(
   };
 }
 
-/** Adds the actor's entry to an item, without pasting its link again. */
+/**
+ * Adds the actor's entry to an item, without pasting its link again. If
+ * `content` is given, the entry and its text are saved together or not at all.
+ */
 export async function addEntryService(
   actor: Actor,
   input: {
     itemId: number;
     consumedOn: string;
     consumedPrecision: DatePrecision;
+    content?: unknown;
   },
 ): Promise<EditResult> {
-  const [item] = await db
-    .select({ id: items.id })
-    .from(items)
-    .where(live(input.itemId));
-  if (!item) return NOT_FOUND;
+  const cleaned =
+    input.content === undefined ? null : cleanEntryContent(input.content);
+  if (input.content !== undefined && !cleaned) {
+    return { ok: false, error: "That text can't be saved." };
+  }
 
-  await db.insert(entries).values({
-    itemId: item.id,
-    userId: actor.id,
-    consumedOn: startOfPeriod(input.consumedOn, input.consumedPrecision),
-    consumedPrecision: input.consumedPrecision,
+  return db.transaction(async (tx) => {
+    const [item] = await tx
+      .select({ id: items.id })
+      .from(items)
+      .where(live(input.itemId));
+    if (!item) return NOT_FOUND;
+
+    const [entry] = await tx
+      .insert(entries)
+      .values({
+        itemId: item.id,
+        userId: actor.id,
+        consumedOn: startOfPeriod(input.consumedOn, input.consumedPrecision),
+        consumedPrecision: input.consumedPrecision,
+      })
+      .returning({ id: entries.id, itemId: entries.itemId });
+    if (!cleaned) return { ok: true, itemId: item.id };
+
+    const alsoChangedItemIds = await writeEntryText(tx, entry, cleaned);
+    return { ok: true, itemId: item.id, alsoChangedItemIds };
   });
-  return { ok: true, itemId: item.id };
 }
