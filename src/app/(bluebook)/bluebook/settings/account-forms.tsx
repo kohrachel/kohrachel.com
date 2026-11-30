@@ -1,16 +1,29 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useId,
+  useState,
+} from "react";
 import {
   DISPLAY_NAME_MAX,
   PASSWORD_MAX,
   PASSWORD_MIN,
   USERNAME_MAX,
+  type UsernameCheck,
 } from "@/domain-types/bluebook/auth";
-import { changePassword, updateProfile } from "@/server/bluebook/auth/actions";
+import {
+  changePassword,
+  checkUsername,
+  updateProfile,
+} from "@/server/bluebook/auth/actions";
 import type { Person } from "../byline";
 import { Notice } from "../notice";
 import { SignatureSample } from "../signature-sample";
+
+const USERNAME_CHECK_DELAY_MS = 400;
 
 /** Your display name and username, with the signature as it will look. */
 export function ProfileForm({ user }: { user: Person & { username: string } }) {
@@ -37,19 +50,11 @@ export function ProfileForm({ user }: { user: Person & { username: string } }) {
           className="bb-input"
         />
       </Field>
-      <Field label="Username" hint="For signing in. Letters, numbers, _ and -.">
-        <input
-          name="username"
-          autoComplete="username"
-          autoCapitalize="none"
-          spellCheck={false}
-          required
-          maxLength={USERNAME_MAX}
-          pattern={"[A-Za-z0-9_\\-]+"}
-          defaultValue={failed?.values?.username ?? user.username}
-          className="bb-input"
-        />
-      </Field>
+      <UsernameField
+        current={user.username}
+        initial={failed?.values?.username ?? user.username}
+        saving={pending}
+      />
       {failed && <Notice kind="error" title={failed.error} />}
       <div className="bb-row">
         <button
@@ -67,6 +72,93 @@ export function ProfileForm({ user }: { user: Person & { username: string } }) {
       </div>
     </form>
   );
+}
+
+function UsernameField({
+  current,
+  initial,
+  saving,
+}: {
+  current: string;
+  initial: string;
+  saving: boolean;
+}) {
+  const id = useId();
+  const [value, setValue] = useState(initial);
+  const username = value.trim();
+  const check = useUsernameCheck(
+    username,
+    !saving && username !== "" && username !== current,
+  );
+  const taken = check && !check.available ? check : null;
+
+  return (
+    <div className="bb-field">
+      <span className="bb-field__head">
+        <label className="bb-label" htmlFor={id}>
+          Username
+        </label>
+        <span
+          id={`${id}-check`}
+          role="status"
+          className={`bb-hint text-right ${taken ? "text-margin-red" : ""}`}
+        >
+          {taken ? taken.error : check && "Available"}
+        </span>
+      </span>
+      <input
+        id={id}
+        name="username"
+        autoComplete="username"
+        autoCapitalize="none"
+        spellCheck={false}
+        required
+        maxLength={USERNAME_MAX}
+        pattern={"[A-Za-z0-9_\\-]+"}
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+        aria-invalid={taken ? true : undefined}
+        aria-describedby={`${id}-check ${id}-hint`}
+        className="bb-input"
+      />
+      <span id={`${id}-hint`} className="bb-hint">
+        For signing in. Letters, numbers, _ and -.
+      </span>
+    </div>
+  );
+}
+
+/**
+ * Whether `username` is free, once typing pauses. Null until there's an
+ * answer for exactly this username, and if the check fails: saving checks too.
+ */
+function useUsernameCheck(
+  username: string,
+  enabled: boolean,
+): UsernameCheck | null {
+  const [checked, setChecked] = useState<{
+    username: string;
+    result: UsernameCheck;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!enabled) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      startTransition(async () => {
+        const result = await checkUsername(username).catch(() => null);
+        if (result && !controller.signal.aborted) {
+          setChecked({ username, result });
+        }
+      });
+    }, USERNAME_CHECK_DELAY_MS);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [username, enabled]);
+
+  return enabled && checked?.username === username ? checked.result : null;
 }
 
 export function PasswordForm() {

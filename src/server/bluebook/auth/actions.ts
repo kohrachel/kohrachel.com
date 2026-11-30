@@ -1,6 +1,6 @@
 "use server";
 
-import { updateTag } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import {
   changePasswordSchema,
@@ -122,6 +122,7 @@ export async function updateProfile(
   const result = await updateProfileService(user.id, parsed.data);
   if (!result.ok) return { saved: false, error: result.error, values };
   for (const id of result.signedItemIds) updateTag(itemTag(id));
+  refresh();
   return { saved: true };
 }
 
