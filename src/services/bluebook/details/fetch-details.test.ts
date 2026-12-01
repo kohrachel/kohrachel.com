@@ -160,6 +160,58 @@ describe("fetchDetails", () => {
     expect(result.details.title).toBe("A note");
   });
 
+  test("asks for a Xiaohongshu page as a phone browser", async () => {
+    const note = {
+      resolvedUrl:
+        "https://www.xiaohongshu.com/discovery/item/6ad2fd18000000000a02491a?xsec_token=abc",
+      normalizedUrl:
+        "https://www.xiaohongshu.com/explore/6ad2fd18000000000a02491a",
+      commonPlatform: CommonPlatform.Xiaohongshu,
+    };
+    const login = "https://www.rednote.com/login?redirectPath=x";
+    network.routes[login] = html(
+      `<meta property="og:title" content="Log in - rednote">`,
+    );
+    network.routes[note.resolvedUrl] = (init) =>
+      /iPhone/.test(new Headers(init?.headers).get("user-agent") ?? "")
+        ? html(`<head>
+            <meta property="og:title" content="A note - rednote">
+            <meta property="og:description" content="#tag">
+          </head><body><script>window.__INITIAL_STATE__={"noteData":{"data":{"noteData":{"user":{"nickName":"庞颖"},"time":1792212248000}}}}</script></body>`)()
+        : redirect(login)();
+
+    const result = await fetchDetails(input(note));
+    expect(result.details).toMatchObject({
+      title: "A note",
+      creator: "庞颖",
+      description: "#tag",
+      publishedAt: "2026-10-17T04:44:08.000Z",
+    });
+    expect(network.requested).not.toContain(login);
+  });
+
+  test("falls back to a link preview's Xiaohongshu page", async () => {
+    const note = {
+      resolvedUrl:
+        "https://www.xiaohongshu.com/discovery/item/6ad2fd18000000000a02491a?xsec_token=abc",
+      normalizedUrl:
+        "https://www.xiaohongshu.com/explore/6ad2fd18000000000a02491a",
+      commonPlatform: CommonPlatform.Xiaohongshu,
+    };
+    const login = "https://www.rednote.com/login?redirectPath=x";
+    network.routes[login] = html(
+      `<meta property="og:title" content="Log in - rednote">`,
+    );
+    network.routes[note.resolvedUrl] = (init) =>
+      /WhatsApp/.test(new Headers(init?.headers).get("user-agent") ?? "")
+        ? html(`<meta property="og:title" content="A note">`)()
+        : redirect(login)();
+
+    const result = await fetchDetails(input(note));
+    expect(result.details.title).toBe("A note");
+    expect(result.sources).toEqual({ title: "page_meta" });
+  });
+
   test("throws away login walls and error pages", async () => {
     network.routes["https://example.com/post"] = redirect(
       "https://www.rednote.com/login?redirectPath=%2Fexplore%2Fabc",

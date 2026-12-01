@@ -2,8 +2,10 @@ import "server-only";
 import {
   BLOCKED_PAGE_PATH,
   BOT_CHECK_PAGE_TITLE,
+  DETAILS_USER_AGENT,
   EMPTY_DETAILS,
   PLATFORM_MAX_PAGE_BYTES,
+  PLATFORM_PAGE_USER_AGENTS,
   type DetailsResult,
 } from "@/domain-types/bluebook/details";
 import { fetchText } from "./fetch";
@@ -18,15 +20,32 @@ import type { CommonPlatform } from "@/domain-types/bluebook/links";
  * (other sites only), then its meta tags. Returns empty details when the page can't be read, or
  * when it turned out to be a login wall, bot check or error page. A common platform's
  * page details are tidied by `cleanPageDetails`, and some platforms' pages
- * are read further than others (`PLATFORM_MAX_PAGE_BYTES`).
+ * are read further than others (`PLATFORM_MAX_PAGE_BYTES`) or asked for
+ * under other names (`PLATFORM_PAGE_USER_AGENTS`).
  */
 export async function fetchPageDetails(
   url: string,
   platform: CommonPlatform | null,
 ): Promise<DetailsResult> {
+  const userAgents = (platform && PLATFORM_PAGE_USER_AGENTS[platform]) ?? [
+    DETAILS_USER_AGENT,
+  ];
+  for (const userAgent of userAgents) {
+    const result = await readPage(url, platform, userAgent);
+    if (Object.keys(result.sources).length > 0) return result;
+  }
+  return { details: { ...EMPTY_DETAILS }, sources: {} };
+}
+
+async function readPage(
+  url: string,
+  platform: CommonPlatform | null,
+  userAgent: string,
+): Promise<DetailsResult> {
   const empty: DetailsResult = { details: { ...EMPTY_DETAILS }, sources: {} };
   const page = await fetchText(url, {
     maxBytes: platform ? PLATFORM_MAX_PAGE_BYTES[platform] : undefined,
+    userAgent,
   });
   if (!page || !/html/i.test(page.contentType)) return empty;
   if (BLOCKED_PAGE_PATH.test(new URL(page.url).pathname)) return empty;

@@ -11,6 +11,7 @@ import {
 } from "@/domain-types/bluebook/links";
 import { goodreadsBookDetails } from "./goodreads";
 import { cleanText, toIsoDate, truncateText } from "./page-meta";
+import { xiaohongshuNoteDetails } from "./xiaohongshu";
 
 /**
  * Tidies details read from a common platform's page at `url` (the cleaned
@@ -84,9 +85,10 @@ function platformSpecific(
       return instagram(details);
     case CommonPlatform.Goodreads:
       return goodreadsBookDetails(html, url.toString());
+    case CommonPlatform.Xiaohongshu:
+      return xiaohongshuNoteDetails(html);
     case CommonPlatform.YouTube:
     case CommonPlatform.X:
-    case CommonPlatform.Xiaohongshu:
     case CommonPlatform.Reddit:
     case CommonPlatform.Wikipedia:
     case CommonPlatform.LinkedIn:

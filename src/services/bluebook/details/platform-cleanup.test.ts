@@ -96,6 +96,16 @@ describe("cleanPageDetails", () => {
       "National Geographic (@natgeo) • Instagram photos and videos",
       "National Geographic (@natgeo)",
     ],
+    [
+      CommonPlatform.Xiaohongshu,
+      "与对方辩友赛前说狠话环节 - rednote",
+      "与对方辩友赛前说狠话环节",
+    ],
+    [
+      CommonPlatform.Xiaohongshu,
+      "与对方辩友赛前说狠话环节 - 小红书",
+      "与对方辩友赛前说狠话环节",
+    ],
   ])("%s: %s", (platform, title, expected) => {
     expect(cleanPageDetails(platform, details({ title }))?.title).toBe(
       expected,
