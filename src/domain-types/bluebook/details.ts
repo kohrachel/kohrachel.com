@@ -147,6 +147,7 @@ export const PLATFORM_TITLE_SUFFIXES: Partial<Record<CommonPlatform, RegExp>> =
     [CommonPlatform.Reddit]: /\s+:\s+r\/\w+$/,
     [CommonPlatform.X]: /\s+(?:on|\/)\s+X$/,
     [CommonPlatform.Instagram]: /\s+•\s+Instagram(?:\s+photos and videos)?$/,
+    [CommonPlatform.Xiaohongshu]: /\s+-\s+(?:rednote|小红书)$/i,
   };
 
 export const YOUTUBE_API_URL = "https://www.googleapis.com/youtube/v3";
@@ -184,6 +185,21 @@ export const X_FIRST_TIMESTAMP_ID = BigInt("29700859247");
 /** Sent with every request, so sites can see who is asking. */
 export const DETAILS_USER_AGENT =
   "bluebook/1.0 (+https://bluebook.kohrachel.com)";
+
+/**
+ * Platforms whose pages are asked for under other names instead, tried in
+ * order until one gets the content. Xiaohongshu sends bluebook to its login
+ * page; a phone browser gets the whole page, and WhatsApp's link preview a
+ * small one with only the title and cover.
+ */
+export const PLATFORM_PAGE_USER_AGENTS: Partial<
+  Record<CommonPlatform, readonly string[]>
+> = {
+  [CommonPlatform.Xiaohongshu]: [
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
+    "WhatsApp/2.23.20.0",
+  ],
+};
 
 export const DETAILS_TIMEOUT_MS = 5000;
 export const DETAILS_MAX_REDIRECTS = 5;

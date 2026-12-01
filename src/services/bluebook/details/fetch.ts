@@ -26,10 +26,11 @@ export async function fetchText(
   {
     maxBytes = DETAILS_MAX_PAGE_BYTES,
     accept = "text/html,application/xhtml+xml",
-  }: { maxBytes?: number; accept?: string } = {},
+    userAgent,
+  }: { maxBytes?: number; accept?: string; userAgent?: string } = {},
 ): Promise<FetchedText | null> {
   try {
-    const opened = await openPublic(url, accept);
+    const opened = await openPublic(url, accept, userAgent);
     if (!opened) return null;
     return {
       url: opened.url,
@@ -51,6 +52,7 @@ export async function fetchText(
 export async function openPublic(
   url: string,
   accept: string,
+  userAgent = DETAILS_USER_AGENT,
 ): Promise<{ url: string; response: Response } | null> {
   const signal = AbortSignal.timeout(DETAILS_TIMEOUT_MS);
   let current = url;
@@ -59,7 +61,7 @@ export async function openPublic(
     const response = await fetch(current, {
       redirect: "manual",
       signal,
-      headers: { "user-agent": DETAILS_USER_AGENT, accept },
+      headers: { "user-agent": userAgent, accept },
     });
 
     const location = response.headers.get("location");
