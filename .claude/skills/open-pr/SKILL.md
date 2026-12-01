@@ -78,6 +78,42 @@ table's name. Use these columns:
 - **Enums:** list their values in the Type column, e.g.
   `enum date_precision (day / month / year)`.
 
+## Screenshots
+
+Screenshots go in the PR body as GitHub attachment links
+(`https://github.com/user-attachments/assets/...`), the same links GitHub
+makes when a person drags an image into a comment. Never push images to the
+repo for this: no `pr-assets/*` branches, no other image branches or refs, and
+no screenshot files committed to the PR branch.
+
+`gh` can't upload attachments, so upload them through Claude in Chrome
+(`mcp__claude-in-chrome__*`), signed in to GitHub as the user:
+
+1. Save the screenshots as local files (the scratchpad is fine). Give them
+   clear names, since GitHub uses the file name as the default alt text.
+2. Open `https://github.com/<owner>/<repo>/releases/new`. This page is only
+   used for its attachment box. Don't fill in anything else and never publish
+   or save a draft.
+   - The comment boxes on PR and issue pages won't work: they have no file
+     input, only a button that opens a file picker Claude can't use.
+3. Find the hidden file input for the release notes box (`#fc-release_body`)
+   and pass its ref to `file_upload` with the image paths. Don't use the
+   "Attach binaries" input (`#releases-upload`).
+4. Wait a few seconds, then read the value of the `#release_body` textarea. It
+   holds one `<img ... src="https://github.com/user-attachments/assets/...">`
+   per file, in upload order.
+5. Clear the textarea, leave the page, and close the tab.
+6. Use those links in the PR body (`gh pr create` or `gh pr edit --body-file`),
+   with your own alt text.
+7. Check the result. A new link returns 404 to signed-out visitors until the
+   body that uses it is saved, and for up to a minute after. Then
+   `curl -sL -o /dev/null -w '%{http_code}' <link>` should print `200`.
+
+If Claude in Chrome isn't connected, don't fall back to a branch. Open the PR
+without the images, leave a short labelled placeholder for each one inside
+`<details>`, and give the user the folder with the files so they can drag them
+in.
+
 ## Rules
 
 - Do **not** write anything in the Why or What sections. Those are for the
