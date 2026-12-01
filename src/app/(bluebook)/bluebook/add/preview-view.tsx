@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ExistingItem, PreviewResult } from "@/domain-types/bluebook/add";
 import { COMMON_PLATFORM_NAMES } from "@/domain-types/bluebook/links";
-import { formatDateShort } from "@/lib/bluebook/format";
+import { formatDateShort, formatEntryCount } from "@/lib/bluebook/format";
 import { itemPath } from "@/lib/bluebook/item-path";
 import { Notice } from "../notice";
 
@@ -45,7 +45,7 @@ function ExistingView({
   existing: ExistingItem;
   basePath: string;
 }) {
-  const entries = `${existing.entryCount} ${existing.entryCount === 1 ? "entry" : "entries"}`;
+  const entries = formatEntryCount(existing.entryCount);
   const last = existing.lastConsumed
     ? `Last ${formatDateShort(existing.lastConsumed.on, existing.lastConsumed.precision)}. `
     : "";

@@ -5,13 +5,12 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import type { ItemPageData } from "@/domain-types/bluebook/items";
-import { CommonPlatform } from "@/domain-types/bluebook/links";
 import {
   formatDateLong,
   formatDateShort,
   formatDuration,
+  formatEntryCount,
   isoDateAt,
-  timesInWords,
 } from "@/lib/bluebook/format";
 import {
   isCurrentSegment,
@@ -24,10 +23,7 @@ import { currentUser } from "@/server/bluebook/auth/gate";
 import { getItem } from "@/server/bluebook/items";
 import { bluebookBasePath } from "@/server/bluebook/paths";
 import { embedFor, type Embed } from "@/services/bluebook/items/embed";
-import {
-  platformGroup,
-  platformName,
-} from "@/services/bluebook/links/platform";
+import { platformName } from "@/services/bluebook/links/platform";
 import { Avatar, Byline, type Person } from "../../byline";
 import { Star } from "../../star";
 import { Thumb } from "../../thumb";
@@ -43,11 +39,6 @@ import {
 
 type Props = PageProps<"/bluebook/item/[slug]">;
 type Entry = ItemPageData["entries"][number];
-
-const READ_PLATFORMS: string[] = [
-  CommonPlatform.Goodreads,
-  CommonPlatform.Wikipedia,
-];
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const item = await loadItem(params);
@@ -92,18 +83,11 @@ async function ItemContent({ params }: { params: Props["params"] }) {
 
   const embed = embedFor(item.normalizedUrl, item.metadata);
   const vertical = !!embed && embed.height > embed.width;
-  const verb = embed
-    ? "Watched"
-    : READ_PLATFORMS.includes(platformGroup(item.platform))
-      ? "Read"
-      : "Watched or read";
 
   const head = <ItemHead item={item} />;
-  const log = <EntryLog item={item} basePath={basePath} verb={verb} />;
+  const log = <EntryLog item={item} basePath={basePath} />;
   const connections = <Connections item={item} basePath={basePath} />;
-  const details = (
-    <Details item={item} verb={verb} basePath={basePath} taped={!vertical} />
-  );
+  const details = <Details item={item} basePath={basePath} taped={!vertical} />;
 
   return (
     <>
@@ -217,12 +201,10 @@ function ItemHead({ item }: { item: ItemPageData }) {
 
 function Details({
   item,
-  verb,
   basePath,
   taped,
 }: {
   item: ItemPageData;
-  verb: string;
   basePath: string;
   taped: boolean;
 }) {
@@ -250,8 +232,8 @@ function Details({
             <dd>{formatDuration(durationSeconds)}</dd>
           </>
         )}
-        <dt>{verb}</dt>
-        <dd>{timesInWords(item.entries.length)}</dd>
+        <dt>Entries</dt>
+        <dd>{item.entries.length}</dd>
       </dl>
       <Link
         href={item.normalizedUrl}
@@ -271,11 +253,9 @@ function Details({
 function EntryLog({
   item,
   basePath,
-  verb,
 }: {
   item: ItemPageData;
   basePath: string;
-  verb: string;
 }) {
   const { entries } = item;
   // Someone who hasn't finished setting up has no name to sign with yet.
@@ -287,7 +267,7 @@ function EntryLog({
       <div className="bb-log__head">
         <div className="bb-log__title">
           <h2 className="bb-section-title">
-            {verb} {timesInWords(entries.length)}
+            {formatEntryCount(entries.length)}
           </h2>
           {writers.length > 1 && (
             <span className="bb-log__who">

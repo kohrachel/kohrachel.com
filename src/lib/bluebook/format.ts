@@ -78,7 +78,6 @@ export function isoDateAt(isoDate: string, precision: DatePrecision) {
   );
 }
 
-/** 1 → "once", 2 → "twice", 3 → "3 times". */
-export function timesInWords(count: number) {
-  return count === 1 ? "once" : count === 2 ? "twice" : `${count} times`;
+export function formatEntryCount(count: number) {
+  return `${count} ${count === 1 ? "entry" : "entries"}`;
 }

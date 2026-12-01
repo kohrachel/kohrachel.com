@@ -4,8 +4,8 @@ import {
   formatDateLong,
   formatDateShort,
   formatDuration,
+  formatEntryCount,
   formatPhotoStamp,
-  timesInWords,
 } from "./format";
 
 describe("formatDate", () => {
@@ -43,10 +43,9 @@ describe("date stamps", () => {
   });
 });
 
-describe("timesInWords", () => {
-  test("says once and twice in words", () => {
-    expect(timesInWords(1)).toBe("once");
-    expect(timesInWords(2)).toBe("twice");
-    expect(timesInWords(3)).toBe("3 times");
+describe("formatEntryCount", () => {
+  test("says entry for one and entries for more", () => {
+    expect(formatEntryCount(1)).toBe("1 entry");
+    expect(formatEntryCount(2)).toBe("2 entries");
   });
 });
