@@ -20,6 +20,7 @@ import { sizeOf, thumbnailFrame } from "@/lib/bluebook/thumbnail";
 import { previewLink } from "@/server/bluebook/add";
 import { Notice } from "../notice";
 import { buttonClass, quietButtonClass } from "../styles";
+import { SubmitForm, SubmitKeys } from "../submit-form";
 import { Thumb } from "../thumb";
 import {
   ConfirmForm,
@@ -116,13 +117,7 @@ export function PasteFlow({
             Paste a link or share text and bluebook fills in the title, creator,
             date and thumbnail.
           </p>
-          <form
-            className="bb-stack gap-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              preview();
-            }}
-          >
+          <SubmitForm className="bb-stack gap-3" onSubmit={preview}>
             <label htmlFor="paste" className="bb-sr">
               Paste a link or share text
             </label>
@@ -130,12 +125,6 @@ export function PasteFlow({
               id="paste"
               value={text}
               onChange={(event) => setText(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-                  event.preventDefault();
-                  preview();
-                }
-              }}
               rows={2}
               maxLength={PASTE_MAX_LENGTH}
               required
@@ -152,9 +141,7 @@ export function PasteFlow({
                 <HugeiconsIcon icon={MagicWand01Icon} strokeWidth={1.8} />
                 {pending ? "Filling in…" : "Autofill"}
               </button>
-              <span className="bb-kbd">
-                <kbd>⌘</kbd> <kbd>Enter</kbd>
-              </span>
+              <SubmitKeys />
               {(text || result) && (
                 <button
                   type="button"
@@ -173,7 +160,7 @@ export function PasteFlow({
                 </p>
               )}
             </div>
-          </form>
+          </SubmitForm>
         </section>
 
         {failed && (
