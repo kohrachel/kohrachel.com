@@ -3,7 +3,17 @@ import { renderToReactElement } from "@tiptap/static-renderer/pm/react";
 import Link from "next/link";
 import type { LinkedItem } from "@/domain-types/bluebook/items";
 import { itemPath } from "@/lib/bluebook/item-path";
+import { withTrailingBreaks } from "@/lib/with-trailing-breaks";
 import { ENTRY_EXTENSIONS } from "./extensions";
+
+/** Drops blank lines at the end; Tiptap adds one after a last list or quote. */
+function withoutBlankEnd(doc: JSONContent): JSONContent {
+  const blocks = doc.content ?? [];
+  const end = blocks.findLastIndex(
+    (block) => block.type !== "paragraph" || block.content?.length,
+  );
+  return { ...doc, content: blocks.slice(0, end + 1) };
+}
 
 /**
  * An entry's text on the ruled sheet, or "No notes." without any. Mentions
@@ -29,7 +39,7 @@ export function EntryText({
       className={`bb-entry__text bb-prose ${edited ? "bb-entry__text--edited" : ""}`}
     >
       {renderToReactElement({
-        content,
+        content: withTrailingBreaks(withoutBlankEnd(content)),
         extensions: ENTRY_EXTENSIONS,
         options: {
           markMapping: {

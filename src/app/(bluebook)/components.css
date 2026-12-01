@@ -670,7 +670,7 @@ textarea.bb-input {
 .bb-entry__text {
   padding-left: 16px;
   font: 400 16px/28px var(--font-sans);
-  white-space: pre-line;
+  white-space: pre-wrap;
 }
 .bb-entry__text--empty {
   color: var(--ink-muted);
@@ -1595,6 +1595,10 @@ a.bb-linkrow:hover {
 }
 
 /* Entry text, read on the ruled sheet and written in the editor. */
+.bb-prose > :is(p, ul, ol, blockquote) ~ :is(p, ul, ol, blockquote),
+.bb-prose blockquote > * ~ * {
+  margin-top: var(--line-pitch);
+}
 .bb-prose ul {
   list-style: disc;
   padding-left: 1.25em;
@@ -1626,7 +1630,8 @@ a.bb-linkrow:hover {
 .ProseMirror .bb-mention::before {
   content: none;
 }
-.bb-entry__text--edited > :last-child::after {
+.bb-entry__text--edited > p:last-child::after,
+.bb-entry__text--edited:not(:has(> p:last-child))::after {
   content: "edited";
   margin-left: 8px;
   font: 400 12px/1 var(--font-sans);
