@@ -30,6 +30,7 @@ import { ConsumedField, today } from "../consumed-field";
 import { Notice } from "../notice";
 import { DateField } from "../date-field";
 import { buttonClass, inputClass } from "../styles";
+import { SubmitForm, SubmitKeys } from "../submit-form";
 import { platformLabel } from "./preview-view";
 
 type Preview = Extract<PreviewResult, { ok: true }>;
@@ -170,13 +171,7 @@ export function ConfirmForm({
   };
 
   return (
-    <form
-      className="bb-form"
-      onSubmit={(event) => {
-        event.preventDefault();
-        save();
-      }}
-    >
+    <SubmitForm className="bb-form" onSubmit={save}>
       <Fetched preview={preview} tag={tag} />
 
       {!entryOnly && (
@@ -280,9 +275,10 @@ export function ConfirmForm({
                   ? "Restore"
                   : "Save"}
           </button>
+          <SubmitKeys />
         </div>
       )}
-    </form>
+    </SubmitForm>
   );
 }
 
