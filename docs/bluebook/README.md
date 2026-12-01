@@ -46,6 +46,25 @@ to see a member's view). That only works if the database in `DATABASE_URL`
 has that user and they've finished setup. Signing in for real at
 `/bluebook/login` takes priority over this.
 
+## Share from iPhone
+
+The add page takes a link in its address: `/add?text=<link or share text>`
+fills the box and loads the preview, ready to check and save. An iPhone
+Shortcut uses that to put bluebook in the share menu. A website can't add
+itself there, so the Shortcut is made once on the phone:
+
+1. In the Shortcuts app, make a new shortcut and name it `bluebook`.
+2. Open its details (the ⓘ button) and turn on **Show in Share Sheet**. In the
+   "Receive" block that appears at the top, keep URLs, Safari web pages and
+   Text.
+3. Add the **URL Encode** action, with Shortcut Input as what it encodes.
+4. Add the **URL** action: type `https://bluebook.kohrachel.com/add?text=` and
+   then insert the URL Encoded Text variable right after it.
+5. Add the **Open URLs** action.
+
+It shows up in the list of actions below the row of apps in the share menu.
+It opens Safari, so that's where you need to be signed in to bluebook.
+
 ## Accounts
 
 bluebook is invite-only. Each person has a row in `bluebook.users`; there's no
