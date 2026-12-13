@@ -13,7 +13,13 @@ import { PostBody } from "@/components/post/post-body";
 // refreshes edited posts.
 export async function generateStaticParams() {
   const posts = await listPosts({});
-  return posts.flatMap((post) => (post.slug ? [{ slug: post.slug }] : []));
+  const params = posts.flatMap((post) =>
+    post.slug ? [{ slug: post.slug }] : [],
+  );
+  if (params.length === 0) {
+    return [{ slug: "__placeholder__" }];
+  }
+  return params;
 }
 
 export default function SinglePost({ params }: PageProps<"/[slug]">) {
