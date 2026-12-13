@@ -5,6 +5,7 @@ The goal is for this folder to describe everything bluebook runs on.
 ## Managed here
 
 - R2 audio buckets and their CORS rules. Applied on 13 Dec 2026.
+- An R2 bucket for Terraform's state file. The state itself moves there in todo 2.
 
 ## Still set up by hand
 
