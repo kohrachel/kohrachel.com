@@ -9,3 +9,6 @@
 
 # Each person's input values, including secrets. Never committed.
 terraform.tfvars
+
+# Each person's key to the bucket that holds the state. Never committed.
+backend.hcl
