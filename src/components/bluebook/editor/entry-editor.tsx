@@ -93,10 +93,6 @@ export function EntryEditor({
   );
 }
 
-/**
- * Tiptap makes a line break on Ctrl or Cmd + Enter as well as Shift + Enter.
- * This takes the first away, so those keys do nothing in the text.
- */
 const ShiftEnterOnly = Extension.create({
   name: "shiftEnterOnly",
   priority: 1000,
