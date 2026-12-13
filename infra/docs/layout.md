@@ -23,8 +23,17 @@ When a service's file gets long, split it by area, such as
 
 ## Naming
 
-- Terraform labels say what the resource is for, then the environment:
-  `audio_dev`, `audio_prod`.
-- Real resource names follow `<project>-<purpose>-<environment>`:
-  `bluebook-audio-dev`, `bluebook-audio-prod`.
-- Variables start with the service they belong to: `cloudflare_account_id`.
+Every name ends with its environment, `dev` or `prod`. Something shared by
+both environments has no suffix.
+
+| What | Pattern | Example |
+| --- | --- | --- |
+| Terraform label | `<purpose>_<environment>` | `audio_dev` |
+| Real resource name | `<project>-<purpose>-<environment>` | `bluebook-audio-dev` |
+| Token label | `<user>_<service>_<environment>` | `app_workers_ai_dev` |
+| Real token name | `<project>-<user>-<service>-<environment>` | `bluebook-app-workers-ai-dev` |
+| Output | the label, then what it holds | `app_workers_ai_dev_token` |
+| Variable | `<service>_<what>` | `cloudflare_account_id` |
+
+A token is named after who uses it and what it can reach, so its name says
+what breaks if it is deleted.

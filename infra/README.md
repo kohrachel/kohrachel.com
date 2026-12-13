@@ -20,7 +20,7 @@ terraform apply    # make them
 Tokens that Terraform creates are read with `terraform output`:
 
 ```sh
-terraform output -raw app_workers_ai_token
+terraform output -raw app_workers_ai_dev_token
 ```
 
 ## Rules

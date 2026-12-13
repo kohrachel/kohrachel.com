@@ -5,7 +5,7 @@ The goal is for this folder to describe everything bluebook runs on.
 ## Managed here
 
 - R2 audio buckets and their CORS rules. Applied on 13 Dec 2026.
-- The app's Workers AI token.
+- The app's Workers AI tokens, one per environment.
 
 ## Still set up by hand
 

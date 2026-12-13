@@ -51,10 +51,28 @@ locals {
   }
 }
 
-# API token the app uses to call Workers AI for transcription.
-resource "cloudflare_account_token" "app_workers_ai" {
+# API token the app uses to call Workers AI in local development and previews.
+resource "cloudflare_account_token" "app_workers_ai_dev" {
   account_id = var.cloudflare_account_id
-  name       = "bluebook-app-workers-ai"
+  name       = "bluebook-app-workers-ai-dev"
+
+  policies = [{
+    effect = "allow"
+    permission_groups = [
+      { id = local.cloudflare_permission_ids["Workers AI Read"][0] },
+      { id = local.cloudflare_permission_ids["Workers AI Write"][0] },
+    ]
+    # Limits the token to this one account.
+    resources = jsonencode({
+      "com.cloudflare.api.account.${var.cloudflare_account_id}" = "*"
+    })
+  }]
+}
+
+# API token the app uses to call Workers AI on the live site.
+resource "cloudflare_account_token" "app_workers_ai_prod" {
+  account_id = var.cloudflare_account_id
+  name       = "bluebook-app-workers-ai-prod"
 
   policies = [{
     effect = "allow"
