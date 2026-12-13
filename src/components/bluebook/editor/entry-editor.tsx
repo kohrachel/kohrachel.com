@@ -1,6 +1,6 @@
 "use client";
 
-import type { JSONContent } from "@tiptap/core";
+import { Extension, type JSONContent } from "@tiptap/core";
 import { Placeholder } from "@tiptap/extensions";
 import {
   EditorContent,
@@ -61,6 +61,7 @@ export function EntryEditor({
         suggestion: mentionSuggestion(excludeItemId, basePath),
       }),
       Placeholder.configure({ placeholder }),
+      ShiftEnterOnly,
     ],
     content: latest?.content?.length ? latest : undefined,
     editorProps: {
@@ -91,6 +92,12 @@ export function EntryEditor({
     </>
   );
 }
+
+const ShiftEnterOnly = Extension.create({
+  name: "shiftEnterOnly",
+  priority: 1000,
+  addKeyboardShortcuts: () => ({ "Mod-Enter": () => true }),
+});
 
 const TOOLS = [
   {
