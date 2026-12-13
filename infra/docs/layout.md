@@ -19,3 +19,11 @@ people.
 
 When a service's file gets long, split it by area, such as
 `cloudflare_r2.tf` and `cloudflare_dns.tf`.
+
+## Naming
+
+- Terraform labels say what the resource is for, then the environment:
+  `audio_dev`, `audio_prod`.
+- Real resource names follow `<project>-<purpose>-<environment>`:
+  `bluebook-audio-dev`, `bluebook-audio-prod`.
+- Variables start with the service they belong to: `cloudflare_account_id`.
