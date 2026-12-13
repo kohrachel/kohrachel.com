@@ -16,7 +16,8 @@ export async function generateStaticParams() {
   const params = posts.flatMap((post) =>
     post.slug ? [{ slug: post.slug }] : [],
   );
-  return params.length > 0 ? params : [{ slug: "__placeholder__" }];
+  if (params.length === 0) return [{ slug: "__placeholder__" }];
+  return params;
 }
 
 export default function SinglePost({ params }: PageProps<"/[slug]">) {
