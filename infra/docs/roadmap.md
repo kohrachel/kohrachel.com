@@ -4,8 +4,7 @@ The goal is for this folder to describe everything bluebook runs on.
 
 ## Managed here
 
-- R2 audio buckets and their CORS rules. Written and validated, not yet
-  applied to a real account.
+- R2 audio buckets and their CORS rules. Applied on 13 Dec 2026.
 
 ## Still set up by hand
 
@@ -18,7 +17,7 @@ The goal is for this folder to describe everything bluebook runs on.
 
 ## Todos, in order
 
-- [ ] 1. Apply for the first time. See [Importing](importing.md) if the
+- [x] 1. Apply for the first time. See [Importing](importing.md) if the
       buckets already exist.
 - [ ] 2. Move the state file somewhere shared and private, such as an R2
       bucket, before a second person or machine runs Terraform.
