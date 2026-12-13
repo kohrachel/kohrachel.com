@@ -8,6 +8,7 @@ people.
 | `versions.tf` | The Terraform version and each provider's version |
 | `providers.tf` | How each provider connects |
 | `variables.tf` | Inputs, such as account IDs |
+| `outputs.tf` | Values handed back after apply, such as generated tokens |
 | `<service>.tf` | Every resource on one service, such as `cloudflare.tf` |
 
 ## Adding a service

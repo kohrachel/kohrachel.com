@@ -37,3 +37,34 @@ resource "cloudflare_r2_bucket_cors" "audio_prod" {
     }
   }]
 }
+
+# Looks up every permission a token can be given, so permissions can be named instead of copied as IDs.
+data "cloudflare_account_api_token_permission_groups_list" "all" {
+  account_id = var.cloudflare_account_id
+}
+
+locals {
+  # Maps each permission's name to its ID, for example "Workers AI Read".
+  cloudflare_permission_ids = {
+    for group in data.cloudflare_account_api_token_permission_groups_list.all.result :
+    group.name => group.id...
+  }
+}
+
+# API token the app uses to call Workers AI for transcription.
+resource "cloudflare_account_token" "app_workers_ai" {
+  account_id = var.cloudflare_account_id
+  name       = "bluebook-app-workers-ai"
+
+  policies = [{
+    effect = "allow"
+    permission_groups = [
+      { id = local.cloudflare_permission_ids["Workers AI Read"][0] },
+      { id = local.cloudflare_permission_ids["Workers AI Write"][0] },
+    ]
+    # Limits the token to this one account.
+    resources = jsonencode({
+      "com.cloudflare.api.account.${var.cloudflare_account_id}" = "*"
+    })
+  }]
+}

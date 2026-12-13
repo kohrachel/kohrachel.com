@@ -5,12 +5,14 @@ The goal is for this folder to describe everything bluebook runs on.
 ## Managed here
 
 - R2 audio buckets and their CORS rules. Applied on 13 Dec 2026.
+- The app's Workers AI token.
 
 ## Still set up by hand
 
 | What | Where |
 | --- | --- |
-| API tokens and R2 access keys | Cloudflare dashboard. Stays manual. |
+| The `bluebook-terraform` token | Cloudflare dashboard. Stays manual, since Terraform needs it to start. |
+| R2 access keys for the app | Cloudflare dashboard |
 | Environment variables, domains | Vercel dashboard |
 | Database, main site's storage buckets | Supabase |
 | DNS for kohrachel.com | Cloudflare dashboard |
