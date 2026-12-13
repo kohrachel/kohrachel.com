@@ -9,3 +9,6 @@
 
 # Each person's input values. Specific to one account.
 terraform.tfvars
+
+# Each person's secrets, loaded into the terminal with `source .env`. Never committed.
+.env
