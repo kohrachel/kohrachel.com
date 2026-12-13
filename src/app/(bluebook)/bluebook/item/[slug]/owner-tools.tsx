@@ -34,6 +34,7 @@ import {
   outlineButtonClass,
   quietButtonClass,
 } from "../../styles";
+import { SubmitForm, SubmitKeys } from "../../submit-form";
 
 type EditableItem = {
   id: number;
@@ -395,13 +396,7 @@ function AddEntryForm({
   }
 
   return (
-    <form
-      className="bb-dateform"
-      onSubmit={(event) => {
-        event.preventDefault();
-        save();
-      }}
-    >
+    <SubmitForm className="bb-dateform" onSubmit={save}>
       {who}
       <ConsumedField
         initial={initial}
@@ -443,8 +438,9 @@ function AddEntryForm({
         >
           Cancel
         </button>
+        <SubmitKeys />
       </div>
-    </form>
+    </SubmitForm>
   );
 }
 

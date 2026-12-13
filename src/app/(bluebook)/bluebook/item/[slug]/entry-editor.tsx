@@ -15,6 +15,7 @@ import {
 import { saveEntryText } from "@/server/bluebook/entries";
 import { Notice } from "../../notice";
 import { buttonClass, quietButtonClass } from "../../styles";
+import { SubmitForm, SubmitKeys } from "../../submit-form";
 
 /**
  * An entry's text with "Edit" and the other `tools` under it. While editing,
@@ -108,7 +109,7 @@ function Editing({
   }
 
   return (
-    <section className="bb-editor" aria-label="Edit entry">
+    <SubmitForm className="bb-editor" aria-label="Edit entry" onSubmit={save}>
       <div className="bb-log__head">
         <h3 className="bb-section-title">Edit entry</h3>
         {who}
@@ -134,12 +135,7 @@ function Editing({
       </div>
       {error && <Notice kind="error" title={error} />}
       <div className="bb-row">
-        <button
-          type="button"
-          onClick={save}
-          disabled={pending}
-          className={buttonClass}
-        >
+        <button type="submit" disabled={pending} className={buttonClass}>
           {pending ? "Saving…" : "Save entry"}
         </button>
         <button
@@ -150,7 +146,8 @@ function Editing({
         >
           Cancel
         </button>
+        <SubmitKeys />
       </div>
-    </section>
+    </SubmitForm>
   );
 }
