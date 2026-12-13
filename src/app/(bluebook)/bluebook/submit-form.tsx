@@ -2,11 +2,6 @@
 
 import type { ComponentProps } from "react";
 
-/**
- * A form you can also submit with Ctrl or Cmd + Enter from anywhere in it,
- * the entry editor included. The keys press the form's submit button, so
- * nothing happens while that button is disabled or missing.
- */
 export function SubmitForm({
   onSubmit,
   ...props
