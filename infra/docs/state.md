@@ -1,28 +1,32 @@
 # State
 
-Terraform does not ask Cloudflare what exists. It compares the `.tf` files
-with its state: a record of everything it has created. Whoever has no state
-sees every resource as new.
+## What it is
 
-The state lives in one shared place, the `bluebook-terraform-state` R2
-bucket, so everyone's `terraform plan` agrees. `backend.tf` points Terraform
-at it, and each person's `backend.hcl` holds their key to it.
+Terraform keeps a list of everything it has created. That list is the state.
+
+`terraform plan` compares the `.tf` files with the state. It does not look at
+Cloudflare. With no state, Terraform thinks nothing exists and plans to
+create everything again.
+
+## Where it lives
+
+In one file, in the `bluebook-terraform-state` R2 bucket. Everyone reads the
+same file, so everyone's plan agrees.
+
+| File | What it does |
+| --- | --- |
+| `backend.tf` | Says which bucket holds the state |
+| `backend.hcl` | Holds your key to that bucket. Gitignored. |
 
 ## Rules
 
-- The state contains secrets, such as generated token values. Treat access
-  to the bucket like access to those secrets.
-- Terraform locks the state during `apply`. If a run is interrupted and the
-  lock stays, clear it with `terraform force-unlock <lock-id>`.
-- Never edit or delete the state file by hand.
+- The state contains secrets. Anyone with a key to the bucket can read them.
+- Don't edit or delete the state by hand.
 
-## Moving an existing local state into the bucket
+## If the state is locked
 
-Done once, by whoever holds `terraform.tfstate` on their machine:
+Terraform locks the state while someone runs `apply`. If that run crashes,
+the lock stays.
 
-```sh
-terraform init -migrate-state -backend-config=backend.hcl
-```
-
-Answer `yes` when asked to copy the state. Afterwards `terraform plan` should
-report no changes.
+1. Check that nobody is running `apply`.
+2. Run `terraform force-unlock <lock-id>`. The error message shows the ID.
