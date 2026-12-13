@@ -6,6 +6,7 @@ people.
 | File | Holds |
 | --- | --- |
 | `versions.tf` | The Terraform version and each provider's version |
+| `backend.tf` | Where Terraform keeps its state |
 | `providers.tf` | How each provider connects |
 | `variables.tf` | Inputs, such as account IDs |
 | `outputs.tf` | Values handed back after apply, such as generated tokens |

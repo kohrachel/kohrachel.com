@@ -10,6 +10,17 @@ resource "cloudflare_r2_bucket" "audio_prod" {
   name       = "bluebook-audio-prod"
 }
 
+# R2 bucket that holds Terraform's own state file. Shared by every environment.
+resource "cloudflare_r2_bucket" "terraform_state" {
+  account_id = var.cloudflare_account_id
+  name       = "bluebook-terraform-state"
+
+  # Makes Terraform refuse to delete this bucket, since losing the state loses track of everything.
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
 # Sets up CORS so that pages on localhost can PUT and GET objects in the dev bucket.
 resource "cloudflare_r2_bucket_cors" "audio_dev" {
   account_id  = var.cloudflare_account_id
