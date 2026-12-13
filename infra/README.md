@@ -21,10 +21,11 @@ terraform plan     # preview the changes
 terraform apply    # make them
 ```
 
-Tokens that Terraform creates are read with `terraform output`:
+Tokens and keys that Terraform creates are read with `terraform output`:
 
 ```sh
-terraform output -raw app_workers_ai_dev_token
+terraform output                                 # list every output
+terraform output -raw app_workers_ai_dev_token   # print one value
 ```
 
 ## Rules
