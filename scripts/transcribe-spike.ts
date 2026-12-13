@@ -3,7 +3,7 @@
 // encoding each model accepts, how large a file it takes, how fast it runs,
 // and whether speaker labels are returned.
 //   bun run scripts/transcribe-spike.ts <audio-file> [--model whisper|nova|both]
-// Needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AI_TOKEN in .env.local.
+// Needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AI_TOKEN in .env.
 import { readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, extname, join } from "node:path";
@@ -195,7 +195,7 @@ if (!file) {
 }
 if (!accountId || !token) {
   console.error(
-    "Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AI_TOKEN in .env.local first.",
+    "Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AI_TOKEN in .env first.",
   );
   process.exit(1);
 }
