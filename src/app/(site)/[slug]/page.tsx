@@ -11,9 +11,16 @@ import { PostBody } from "@/components/post/post-body";
 // full post and opens without the "Loading…" fallback. Posts published after
 // the build are rendered on first visit and cached; `revalidatePostTags` still
 // refreshes edited posts.
+//
+// With Cache Components an empty list is an error, which breaks every
+// top-level path on a database with no posts (a fresh local one). A
+// placeholder slug keeps the list non-empty; no post has it, so it's a 404.
 export async function generateStaticParams() {
   const posts = await listPosts({});
-  return posts.flatMap((post) => (post.slug ? [{ slug: post.slug }] : []));
+  const params = posts.flatMap((post) =>
+    post.slug ? [{ slug: post.slug }] : [],
+  );
+  return params.length > 0 ? params : [{ slug: "__placeholder__" }];
 }
 
 export default function SinglePost({ params }: PageProps<"/[slug]">) {
