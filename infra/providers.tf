@@ -1,4 +1,6 @@
-# Configures each provider. Credentials come from environment variables.
+# Configures each provider. Credentials come from variables set in terraform.tfvars.
 
-# Reads its API token from CLOUDFLARE_API_TOKEN.
-provider "cloudflare" {}
+# Authenticates with the token in cloudflare_api_token.
+provider "cloudflare" {
+  api_token = var.cloudflare_api_token
+}

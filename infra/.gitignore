@@ -7,8 +7,5 @@
 # Backups of the state. Can contain secrets.
 *.tfstate.*
 
-# Each person's input values. Specific to one account.
+# Each person's input values, including secrets. Never committed.
 terraform.tfvars
-
-# Each person's secrets, loaded into the terminal with `source .env`. Never committed.
-.env
