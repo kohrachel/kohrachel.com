@@ -6,7 +6,7 @@ output "app_workers_ai_dev_token" {
   sensitive = true
 }
 
-# The prod Workers AI token, for CLOUDFLARE_AI_TOKEN on the live site.
+# The prod Workers AI token, for CLOUDFLARE_AI_TOKEN in production.
 output "app_workers_ai_prod_token" {
   value     = cloudflare_account_token.app_workers_ai_prod.value
   sensitive = true

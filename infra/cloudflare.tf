@@ -4,7 +4,7 @@ resource "cloudflare_r2_bucket" "audio_dev" {
   name       = "bluebook-audio-dev"
 }
 
-# R2 bucket for audio on the live site.
+# R2 bucket for audio in production.
 resource "cloudflare_r2_bucket" "audio_prod" {
   account_id = var.cloudflare_account_id
   name       = "bluebook-audio-prod"
@@ -35,7 +35,7 @@ resource "cloudflare_r2_bucket_cors" "audio_dev" {
   }]
 }
 
-# Sets up CORS so that pages on the live site can PUT and GET objects in the prod bucket.
+# Sets up CORS so that pages on the production site can PUT and GET objects in the prod bucket.
 resource "cloudflare_r2_bucket_cors" "audio_prod" {
   account_id  = var.cloudflare_account_id
   bucket_name = cloudflare_r2_bucket.audio_prod.name
@@ -80,7 +80,7 @@ resource "cloudflare_account_token" "app_workers_ai_dev" {
   }]
 }
 
-# API token the app uses to call Workers AI on the live site.
+# API token the app uses to call Workers AI in production.
 resource "cloudflare_account_token" "app_workers_ai_prod" {
   account_id = var.cloudflare_account_id
   name       = "bluebook-app-workers-ai-prod"
