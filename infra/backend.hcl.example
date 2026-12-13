@@ -1,0 +1,3 @@
+# Copy this file to backend.hcl and fill in an R2 access key that can read and write the state bucket.
+access_key = "your-r2-access-key-id"
+secret_key = "your-r2-secret-access-key"

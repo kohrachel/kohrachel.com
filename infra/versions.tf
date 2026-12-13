@@ -1,6 +1,6 @@
 # Pins the version of Terraform and of each provider (a plugin for one service).
 terraform {
-  required_version = ">= 1.9"
+  required_version = ">= 1.10"
 
   required_providers {
     cloudflare = {

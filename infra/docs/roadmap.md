@@ -5,7 +5,7 @@ The goal is for this folder to describe everything bluebook runs on.
 ## Managed here
 
 - R2 audio buckets and their CORS rules. Applied on 13 Dec 2026.
-- An R2 bucket for Terraform's state file. The state itself moves there in todo 2.
+- An R2 bucket for Terraform's state file.
 
 ## Still set up by hand
 
@@ -20,8 +20,8 @@ The goal is for this folder to describe everything bluebook runs on.
 
 - [x] 1. Apply for the first time. See [Importing](importing.md) if the
       buckets already exist.
-- [ ] 2. Move the state file somewhere shared and private, such as an R2
-      bucket, before a second person or machine runs Terraform.
+- [x] 2. Move the state file somewhere shared and private. It is in the
+      `bluebook-terraform-state` R2 bucket. See [State](state.md).
 - [ ] 3. Add Vercel's environment variables and domains. Only after step 2,
       because the values are secrets and end up in the state file.
 - [ ] 4. Add kohrachel.com's DNS records to `cloudflare.tf`. Import them;
