@@ -31,7 +31,6 @@ export function SubmitForm({
   );
 }
 
-/** The keys for `SubmitForm`, to show beside its submit button. */
 export function SubmitKeys() {
   return (
     <span className="bb-kbd">
