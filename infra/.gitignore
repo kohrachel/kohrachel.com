@@ -1,0 +1,11 @@
+# Provider plugins downloaded by `terraform init`. Large and re-downloadable.
+.terraform/
+
+# State: Terraform's record of the real resources. Can contain secrets.
+*.tfstate
+
+# Backups of the state. Can contain secrets.
+*.tfstate.*
+
+# Each person's input values, including secrets. Never committed.
+terraform.tfvars
