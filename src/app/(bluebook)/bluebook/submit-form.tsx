@@ -15,7 +15,6 @@ export function SubmitForm({
         event.preventDefault();
         onSubmit();
       }}
-      // On the way down, so the editor doesn't add a line break first.
       onKeyDownCapture={(event) => {
         if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey)) return;
         if (event.nativeEvent.isComposing) return;
