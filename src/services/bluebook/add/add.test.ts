@@ -220,6 +220,35 @@ describe.skipIf(!hasDatabase)("saving a link", () => {
       creator: null,
     });
   });
+
+  test("saves something without a link as a new item each time", async () => {
+    const noLink = {
+      url: null,
+      resolvedUrl: null,
+      title: "Piranesi",
+      creator: "Susanna Clarke",
+      publishedAt: null,
+      metadata: {},
+    };
+    const first = await save(noLink);
+    const second = await save(noLink);
+    expect(first).toMatchObject({ ok: true, outcome: "created", itemId: 1 });
+    expect(second).toMatchObject({ ok: true, outcome: "created", itemId: 2 });
+
+    const items = await rows(
+      sql`select url, normalized_url, platform, slug from bluebook.items order by id`,
+    );
+    expect(items).toEqual([
+      { url: null, normalized_url: null, platform: null, slug: "piranesi" },
+      { url: null, normalized_url: null, platform: null, slug: "piranesi" },
+    ]);
+  });
+
+  test("keeps a link-less item out of the way of a linked one", async () => {
+    await save({ url: null, resolvedUrl: null });
+    const linked = await save();
+    expect(linked).toMatchObject({ ok: true, outcome: "created", itemId: 2 });
+  });
 });
 
 describe.skipIf(!hasDatabase)("previewing a link", () => {

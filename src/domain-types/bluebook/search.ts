@@ -41,7 +41,8 @@ export type SearchResult = ItemAddress & {
   id: number;
   title: string;
   creator: string | null;
-  platform: string;
+  /** `null` without a link. */
+  platform: string | null;
   isFavorite: boolean;
   thumbnailUrl: string | null;
   /** Only for videos. */

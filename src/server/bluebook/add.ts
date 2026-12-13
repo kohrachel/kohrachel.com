@@ -5,11 +5,16 @@ import { requireMember } from "@/server/bluebook/auth/gate";
 import {
   previewInputSchema,
   saveInputSchema,
+  similarItemsInputSchema,
   type PreviewInput,
   type PreviewResult,
   type SaveInput,
   type SaveResult,
+  type SimilarItem,
 } from "@/domain-types/bluebook/add";
+import { searchItemsService } from "@/services/bluebook/search/search";
+import { searchWords } from "@/services/bluebook/search/snippet";
+import { SEARCH_MAX_WORDS } from "@/domain-types/bluebook/search";
 import { previewLinkService } from "@/services/bluebook/add/preview";
 import { cleanEntryContent } from "@/services/bluebook/entries/content";
 import { saveEntryTextService } from "@/services/bluebook/entries/save-text";
@@ -21,6 +26,42 @@ export async function previewLink(input: PreviewInput): Promise<PreviewResult> {
   const actor = await requireMember();
   const { text } = previewInputSchema.parse(input);
   return previewLinkService(text, actor.id);
+}
+
+const SIMILAR_ITEMS_LIMIT = 3;
+
+/**
+ * Items whose titles have every word of `title`, so saving something without
+ * a link can point to it if it's already there. Nothing else stops a
+ * duplicate without a link.
+ */
+export async function findSimilarItems(input: {
+  title: string;
+}): Promise<SimilarItem[]> {
+  await requireMember();
+  const parsed = similarItemsInputSchema.safeParse(input);
+  if (!parsed.success) return [];
+  const words = searchWords(parsed.data.title, SEARCH_MAX_WORDS).map((word) =>
+    word.toLowerCase(),
+  );
+  if (!words.length) return [];
+  const results = await searchItemsService({
+    query: parsed.data.title,
+    limit: SIMILAR_ITEMS_LIMIT * 4,
+  });
+  return results
+    .filter((result) => {
+      const title = result.title.toLowerCase();
+      return words.every((word) => title.includes(word));
+    })
+    .slice(0, SIMILAR_ITEMS_LIMIT)
+    .map(({ id, publicId, slug, title, creator }) => ({
+      id,
+      publicId,
+      slug,
+      title,
+      creator,
+    }));
 }
 
 /**

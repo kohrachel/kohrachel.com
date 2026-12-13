@@ -12,7 +12,8 @@ import { isPublicHttpUrl } from "@/services/bluebook/links/resolve";
 
 /**
  * Saves a confirmed link, in one transaction, as one of:
- * - `created`: a new item and its first entry.
+ * - `created`: a new item and its first entry. Something saved without a
+ *   link is always a new item, since there's no link to match it by.
  * - `added_entry`: a new entry on the item that already has this link. The
  *   item's own details are left as they are.
  * - `restored`: the deleted item that had this link comes back, with the
@@ -27,15 +28,9 @@ export async function saveLinkService(
   actor: Actor,
   input: ParsedSaveInput,
 ): Promise<SaveResult> {
-  if (!isPublicHttpUrl(new URL(input.resolvedUrl))) {
-    return { ok: false, error: "That link can't be saved." };
-  }
-  // Computed again here, so the duplicate key never comes from the browser.
-  const normalized = normalizeUrl(input.resolvedUrl);
-  if (!normalized.ok) {
-    return { ok: false, error: "That kind of page can't be saved." };
-  }
-  const { normalizedUrl } = normalized;
+  const link = checkedLink(input.resolvedUrl);
+  if (!link.ok) return link;
+  const { normalizedUrl } = link;
 
   const fields = {
     url: input.url,
@@ -46,15 +41,16 @@ export async function saveLinkService(
   };
 
   return db.transaction(async (tx) => {
-    const [created] = await tx
-      .insert(items)
-      .values({ ...fields, normalizedUrl })
-      .onConflictDoNothing({ target: items.normalizedUrl })
-      .returning({
-        id: items.id,
-        publicId: items.publicId,
-        slug: items.slug,
-      });
+    const insert = tx.insert(items).values({ ...fields, normalizedUrl });
+    const [created] = await (
+      normalizedUrl === null
+        ? insert
+        : insert.onConflictDoNothing({ target: items.normalizedUrl })
+    ).returning({
+      id: items.id,
+      publicId: items.publicId,
+      slug: items.slug,
+    });
 
     const reused = created
       ? {
@@ -62,7 +58,8 @@ export async function saveLinkService(
           address: { publicId: created.publicId, slug: created.slug },
           outcome: "created" as const,
         }
-      : await reuseItem(tx, actor, normalizedUrl, fields);
+      : // Only an item with a link can clash with one already saved.
+        await reuseItem(tx, actor, normalizedUrl!, fields);
     if (!reused) {
       return {
         ok: false,
@@ -84,6 +81,23 @@ export async function saveLinkService(
       .returning({ id: entries.id });
     return { ok: true, outcome, itemId, address, entryId: entry.id };
   });
+}
+
+/**
+ * The duplicate key for the page a link led to, computed here so it never
+ * comes from the browser; `null` without a link.
+ */
+function checkedLink(
+  resolvedUrl: string | null,
+): { ok: true; normalizedUrl: string | null } | { ok: false; error: string } {
+  if (resolvedUrl === null) return { ok: true, normalizedUrl: null };
+  if (!isPublicHttpUrl(new URL(resolvedUrl))) {
+    return { ok: false, error: "That link can't be saved." };
+  }
+  const normalized = normalizeUrl(resolvedUrl);
+  return normalized.ok
+    ? { ok: true, normalizedUrl: normalized.normalizedUrl }
+    : { ok: false, error: "That kind of page can't be saved." };
 }
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];

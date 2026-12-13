@@ -28,13 +28,13 @@ export const items = bluebook.table.withRLS(
     publicId: text("public_id")
       .notNull()
       .default(sql`bluebook.new_public_id()`),
-    url: text().notNull(),
-    normalizedUrl: text("normalized_url").notNull(),
-    platform: text()
-      .notNull()
-      .generatedAlwaysAs(
-        sql`regexp_replace(substring(normalized_url from '^https://([^/?#:]+)'), '^www\\.', '')`,
-      ),
+    /** `null` for something logged without a link, such as a book or a film. */
+    url: text(),
+    normalizedUrl: text("normalized_url"),
+    /** `null` without a link. */
+    platform: text().generatedAlwaysAs(
+      sql`regexp_replace(substring(normalized_url from '^https://([^/?#:]+)'), '^www\\.', '')`,
+    ),
     title: text().notNull(),
     slug: text().notNull().generatedAlwaysAs(sql.raw(slug)),
     creator: text(),
@@ -62,6 +62,10 @@ export const items = bluebook.table.withRLS(
     check(
       "items_public_id_format_check",
       sql.raw(`public_id ~ '^[a-z0-9]{${ITEM_PUBLIC_ID_LENGTH}}$'`),
+    ),
+    check(
+      "items_url_and_normalized_url_together_check",
+      sql`(${table.url} is null) = (${table.normalizedUrl} is null)`,
     ),
     check(
       "items_normalized_url_format_check",

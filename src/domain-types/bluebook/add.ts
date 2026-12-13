@@ -46,23 +46,28 @@ export const itemMetadataSchema = z
   .partial()
   .strict();
 
-export const saveInputSchema = z.object({
-  /** The link as pasted. */
-  url: httpUrl,
-  /**
-   * The page it led to, from the preview. The duplicate key is computed from
-   * this again on the server, never taken from the browser.
-   */
-  resolvedUrl: httpUrl,
-  title: itemTitleSchema,
-  creator: optionalText(300),
-  publishedAt: publishedAtSchema,
-  metadata: itemMetadataSchema.default({}),
-  isFavorite: z.boolean().default(false),
-  /** `YYYY-MM-DD`. With month or year precision, the day (and month) are ignored. */
-  consumedOn: z.iso.date(),
-  consumedPrecision: z.enum(DATE_PRECISIONS).default("day"),
-});
+export const saveInputSchema = z
+  .object({
+    /** The link as pasted; `null` to save something without a link. */
+    url: httpUrl.nullable().default(null),
+    /**
+     * The page it led to, from the preview. The duplicate key is computed from
+     * this again on the server, never taken from the browser. `null` exactly
+     * when `url` is.
+     */
+    resolvedUrl: httpUrl.nullable().default(null),
+    title: itemTitleSchema,
+    creator: optionalText(300),
+    publishedAt: publishedAtSchema,
+    metadata: itemMetadataSchema.default({}),
+    isFavorite: z.boolean().default(false),
+    /** `YYYY-MM-DD`. With month or year precision, the day (and month) are ignored. */
+    consumedOn: z.iso.date(),
+    consumedPrecision: z.enum(DATE_PRECISIONS).default("day"),
+  })
+  .refine((input) => (input.url === null) === (input.resolvedUrl === null), {
+    message: "Invalid link",
+  });
 
 export type PreviewInput = z.input<typeof previewInputSchema>;
 export type SaveInput = z.input<typeof saveInputSchema>;
@@ -73,7 +78,7 @@ export type ExistingItem = ItemAddress & {
   id: number;
   title: string;
   creator: string | null;
-  platform: string;
+  platform: string | null;
   isFavorite: boolean;
   publishedAt: string | null;
   /** A deleted item is restored, with its old entries, when saved again. */
@@ -100,6 +105,17 @@ export type PreviewResult =
       /** Fetched for new and deleted items; `null` for one you already have. */
       details: DetailsResult | null;
     };
+
+/** An item with a title like one being saved without a link. */
+export type SimilarItem = ItemAddress & {
+  id: number;
+  title: string;
+  creator: string | null;
+};
+
+export const similarItemsInputSchema = z.object({
+  title: z.string().trim().max(500),
+});
 
 export type SaveOutcome = "created" | "added_entry" | "restored";
 

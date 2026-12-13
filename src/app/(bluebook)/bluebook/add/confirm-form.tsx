@@ -3,7 +3,7 @@
 import { Tick02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
-import { useId, useState, useTransition } from "react";
+import { useEffect, useId, useState, useTransition } from "react";
 import {
   EntryEditor,
   type EntryEditorValue,
@@ -12,6 +12,7 @@ import type {
   PreviewResult,
   SaveInput,
   SaveResult,
+  SimilarItem,
 } from "@/domain-types/bluebook/add";
 import type {
   DetailField,
@@ -25,7 +26,7 @@ import {
 import type { ItemAddress } from "@/domain-types/bluebook/items";
 import { formatDuration } from "@/lib/bluebook/format";
 import { itemPath } from "@/lib/bluebook/item-path";
-import { saveLink } from "@/server/bluebook/add";
+import { findSimilarItems, saveLink } from "@/server/bluebook/add";
 import { ConsumedField, today } from "../consumed-field";
 import { Notice } from "../notice";
 import { DateField } from "../date-field";
@@ -49,18 +50,22 @@ const SOURCE_LABELS: Record<DetailsSource, string> = {
   link: "link",
 };
 
+/** How long typing pauses before looking for items with a similar title. */
+const SIMILAR_DELAY_MS = 400;
+
 /** The title and creator the form starts with. */
-export function initialDraft(preview: Preview): Draft {
-  const details = preview.details?.details;
+export function initialDraft(preview: Preview | null): Draft {
+  const details = preview?.details?.details;
   return {
-    title: details?.title ?? preview.existing?.title ?? "",
-    creator: details?.creator ?? preview.existing?.creator ?? "",
+    title: details?.title ?? preview?.existing?.title ?? "",
+    creator: details?.creator ?? preview?.existing?.creator ?? "",
   };
 }
 
 /**
  * The confirm form. For a link you already have, it only asks when you
  * watched or read it; otherwise it's pre-filled with the fetched details.
+ * With no `preview`, it saves something without a link, filled in by hand.
  */
 export function ConfirmForm({
   preview,
@@ -68,14 +73,14 @@ export function ConfirmForm({
   onDraftChange,
   basePath,
 }: {
-  preview: Preview;
+  preview: Preview | null;
   onSaved: (saved: Saved) => void;
   onDraftChange: (draft: Draft) => void;
   basePath: string;
 }) {
-  const { existing } = preview;
-  const details = preview.details?.details;
-  const sources = preview.details?.sources ?? {};
+  const existing = preview?.existing ?? null;
+  const details = preview?.details?.details;
+  const sources = preview?.details?.sources ?? {};
   const entryOnly = existing !== null && !existing.isDeleted;
   const initialPublishedAt =
     details?.publishedAt ?? existing?.publishedAt ?? null;
@@ -106,8 +111,8 @@ export function ConfirmForm({
   function save() {
     if (!consumed) return;
     const input: SaveInput = {
-      url: preview.url,
-      resolvedUrl: preview.resolvedUrl,
+      url: preview?.url ?? null,
+      resolvedUrl: preview?.resolvedUrl ?? null,
       title: draft.title,
       creator: draft.creator,
       publishedAt: publishedAtFromInput(initialPublishedAt, publishedOn),
@@ -172,11 +177,11 @@ export function ConfirmForm({
 
   return (
     <SubmitForm className="bb-form" onSubmit={save}>
-      <Fetched preview={preview} tag={tag} />
+      {preview && <Fetched preview={preview} tag={tag} />}
 
       {!entryOnly && (
         <>
-          {preview.details && Object.keys(sources).length === 0 && (
+          {preview?.details && Object.keys(sources).length === 0 && (
             <Notice title="Couldn't fetch any details, so fill them in.">
               The link is saved either way.
             </Notice>
@@ -191,6 +196,7 @@ export function ConfirmForm({
               className={`${inputClass} ${filled("title")}`}
             />
           </Field>
+          {!preview && <SimilarItems title={draft.title} basePath={basePath} />}
           <Field label="Creator" tag={tag("creator")}>
             <input
               value={draft.creator}
@@ -247,7 +253,7 @@ export function ConfirmForm({
       {textFailure ? (
         <Notice
           kind="error"
-          title={`Saved the link, but not your text (${textFailure.message}).`}
+          title={`Saved ${preview ? "the link" : "it"}, but not your text (${textFailure.message}).`}
         >
           Copy your text, then{" "}
           <Link
@@ -279,6 +285,58 @@ export function ConfirmForm({
         </div>
       )}
     </SubmitForm>
+  );
+}
+
+/**
+ * Items already saved with a title like this one. Without a link, this is
+ * the only warning before saving the same thing twice.
+ */
+function SimilarItems({
+  title,
+  basePath,
+}: {
+  title: string;
+  basePath: string;
+}) {
+  const [found, setFound] = useState<{
+    title: string;
+    items: SimilarItem[];
+  } | null>(null);
+  const query = title.trim();
+
+  useEffect(() => {
+    if (!query) return;
+    let current = true;
+    const timer = setTimeout(async () => {
+      try {
+        const items = await findSimilarItems({ title: query });
+        if (current) setFound({ title: query, items });
+      } catch {
+        // Only a hint: saving still works without it.
+      }
+    }, SIMILAR_DELAY_MS);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [query]);
+
+  const items = query && found?.title === query ? found.items : [];
+  if (!items.length) return null;
+  return (
+    <Notice kind="info" title="Already in bluebook?">
+      {items.map((item, index) => (
+        <span key={item.id}>
+          {index > 0 && ", "}
+          <Link href={itemPath(basePath, item)} className="bb-link">
+            {item.title}
+          </Link>
+          {item.creator && ` (${item.creator})`}
+        </span>
+      ))}
+      . Open it to add your entry there instead.
+    </Notice>
   );
 }
 

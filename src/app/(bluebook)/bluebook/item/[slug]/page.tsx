@@ -81,7 +81,9 @@ async function ItemContent({ params }: { params: Props["params"] }) {
     permanentRedirect(itemPath(basePath, item));
   }
 
-  const embed = embedFor(item.normalizedUrl, item.metadata);
+  const embed = item.normalizedUrl
+    ? embedFor(item.normalizedUrl, item.metadata)
+    : null;
   const vertical = !!embed && embed.height > embed.width;
 
   const head = <ItemHead item={item} />;
@@ -111,7 +113,9 @@ async function ItemContent({ params }: { params: Props["params"] }) {
             {embed ? (
               <Player embed={embed} title={item.title} />
             ) : (
-              <LinkOutCard item={item} />
+              item.normalizedUrl && (
+                <LinkOutCard item={item} link={item.normalizedUrl} />
+              )
             )}
             {head}
             {log}
@@ -142,7 +146,7 @@ function Player({ embed, title }: { embed: Embed; title: string }) {
   );
 }
 
-function LinkOutCard({ item }: { item: ItemPageData }) {
+function LinkOutCard({ item, link }: { item: ItemPageData; link: string }) {
   const thumbnailUrl = text(item.metadata.thumbnailUrl);
   const description = text(item.metadata.description);
   const platform = platformName(item.platform);
@@ -151,12 +155,7 @@ function LinkOutCard({ item }: { item: ItemPageData }) {
       sizeOf(item.metadata.width, item.metadata.height),
   );
   return (
-    <Link
-      href={item.normalizedUrl}
-      target="_blank"
-      rel="noreferrer"
-      className="bb-linkout"
-    >
+    <Link href={link} target="_blank" rel="noreferrer" className="bb-linkout">
       {thumbnailUrl && (
         <div className="bb-linkout__pic">
           <span aria-hidden="true" className="bb-tape bb-tape--top" />
@@ -218,8 +217,12 @@ function Details({
         />
       )}
       <dl>
-        <dt>Platform</dt>
-        <dd>{platformName(item.platform)}</dd>
+        {item.platform && (
+          <>
+            <dt>Platform</dt>
+            <dd>{platformName(item.platform)}</dd>
+          </>
+        )}
         {item.publishedAt && (
           <>
             <dt>Published</dt>
@@ -235,14 +238,16 @@ function Details({
         <dt>Entries</dt>
         <dd>{item.entries.length}</dd>
       </dl>
-      <Link
-        href={item.normalizedUrl}
-        target="_blank"
-        rel="noreferrer"
-        className="bb-link text-sm"
-      >
-        Open original ↗
-      </Link>
+      {item.normalizedUrl && (
+        <Link
+          href={item.normalizedUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="bb-link text-sm"
+        >
+          Open original ↗
+        </Link>
+      )}
       <Suspense fallback={null}>
         <OwnerItemTools item={item} basePath={basePath} />
       </Suspense>

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { addParamsSchema, PASTE_MAX_LENGTH } from "./add";
+import { addParamsSchema, PASTE_MAX_LENGTH, saveInputSchema } from "./add";
 
 const LINK = "https://example.com/watch?v=abc";
 
@@ -31,5 +31,29 @@ describe("the link the add page is opened with", () => {
   test("rejects a repeated or oversized value", () => {
     expect(shared({ text: [LINK, LINK] })).toBeNull();
     expect(shared({ text: "a".repeat(PASTE_MAX_LENGTH + 1) })).toBeNull();
+  });
+});
+
+describe("saving without a link", () => {
+  const input = {
+    title: "Piranesi",
+    creator: null,
+    publishedAt: null,
+    consumedOn: "2026-12-13",
+  };
+
+  test("leaves both links unset", () => {
+    const parsed = saveInputSchema.parse(input);
+    expect(parsed.url).toBeNull();
+    expect(parsed.resolvedUrl).toBeNull();
+  });
+
+  test("rejects one link without the other", () => {
+    expect(saveInputSchema.safeParse({ ...input, url: LINK }).success).toBe(
+      false,
+    );
+    expect(
+      saveInputSchema.safeParse({ ...input, resolvedUrl: LINK }).success,
+    ).toBe(false);
   });
 });
