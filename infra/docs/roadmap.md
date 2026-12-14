@@ -4,16 +4,34 @@ The goal is for this folder to describe everything bluebook runs on.
 
 ## Managed here
 
-- R2 audio buckets and their CORS rules. Applied on 13 Dec 2026.
-- An R2 bucket for Terraform's state file.
-- The app's Workers AI tokens, one per environment.
+| Resource | Name | For |
+| --- | --- | --- |
+| R2 bucket | `bluebook-audio-dev` | Audio in local development and previews |
+| R2 bucket | `bluebook-audio-prod` | Audio in production |
+| R2 bucket | `bluebook-terraform-state` | Terraform's state file |
+| CORS rule | on `bluebook-audio-dev` | Lets pages on localhost upload and play audio |
+| CORS rule | on `bluebook-audio-prod` | Lets pages on the production site upload and play audio |
+
+## Tokens
+
+Every Cloudflare credential, whoever made it.
+
+| Token | Made by | Used by | Can do | Limited to |
+| --- | --- | --- | --- | --- |
+| `bluebook-terraform` | Hand | Terraform | Manage R2, create tokens | The account |
+| `bluebook-terraform-state` | Hand | Terraform | Read and write objects | The `bluebook-terraform-state` bucket |
+| `bluebook-app-workers-ai-dev` | Terraform | The app, in development | Call Workers AI | The account |
+| `bluebook-app-workers-ai-prod` | Terraform | The app, in production | Call Workers AI | The account |
+| `bluebook-app-r2-dev` | Terraform | The app, in development | Read and write objects | The `bluebook-audio-dev` bucket |
+| `bluebook-app-r2-prod` | Terraform | The app, in production | Read and write objects | The `bluebook-audio-prod` bucket |
+
+The two made by hand stay that way, since Terraform needs them to start.
+Add a row here whenever a token is added.
 
 ## Still set up by hand
 
 | What | Where |
 | --- | --- |
-| The `bluebook-terraform` token | Cloudflare dashboard. Stays manual, since Terraform needs it to start. |
-| R2 access keys for the app | Cloudflare dashboard |
 | Environment variables, domains | Vercel dashboard |
 | Database, main site's storage buckets | Supabase |
 | DNS for kohrachel.com | Cloudflare dashboard |

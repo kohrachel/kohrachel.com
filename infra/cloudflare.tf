@@ -97,3 +97,37 @@ resource "cloudflare_account_token" "app_workers_ai_prod" {
     })
   }]
 }
+
+# API token the app uses to read and write objects in the dev audio bucket. It doubles as an R2 access key.
+resource "cloudflare_account_token" "app_r2_dev" {
+  account_id = var.cloudflare_account_id
+  name       = "bluebook-app-r2-dev"
+
+  policies = [{
+    effect = "allow"
+    permission_groups = [
+      { id = local.cloudflare_permission_ids["Workers R2 Storage Bucket Item Write"][0] },
+    ]
+    # Limits the token to the dev audio bucket.
+    resources = jsonencode({
+      "com.cloudflare.edge.r2.bucket.${var.cloudflare_account_id}_default_${cloudflare_r2_bucket.audio_dev.name}" = "*"
+    })
+  }]
+}
+
+# API token the app uses to read and write objects in the prod audio bucket. It doubles as an R2 access key.
+resource "cloudflare_account_token" "app_r2_prod" {
+  account_id = var.cloudflare_account_id
+  name       = "bluebook-app-r2-prod"
+
+  policies = [{
+    effect = "allow"
+    permission_groups = [
+      { id = local.cloudflare_permission_ids["Workers R2 Storage Bucket Item Write"][0] },
+    ]
+    # Limits the token to the prod audio bucket.
+    resources = jsonencode({
+      "com.cloudflare.edge.r2.bucket.${var.cloudflare_account_id}_default_${cloudflare_r2_bucket.audio_prod.name}" = "*"
+    })
+  }]
+}
