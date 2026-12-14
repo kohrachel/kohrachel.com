@@ -20,13 +20,20 @@ export async function POST(
   const params = paramsSchema.safeParse(await ctx.params);
   if (!params.success) return new Response(null, { status: 404 });
 
+  const startedAt = Date.now();
   try {
     const result = await transcribeRecordingService(actor, params.data.id);
     if (!result.ok) return new Response(null, { status: 404 });
     revalidateTag(itemTag(result.itemId), { expire: 0 });
+    console.info(
+      `transcribed recording ${params.data.id} in ${Date.now() - startedAt} ms`,
+    );
     return new Response(null, { status: 204 });
   } catch (error) {
-    console.error("transcribe failed", error);
+    console.error(
+      `transcribing recording ${params.data.id} failed after ${Date.now() - startedAt} ms`,
+      error,
+    );
     return new Response(null, { status: 502 });
   }
 }

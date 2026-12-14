@@ -279,6 +279,9 @@
   .bb-transcript__text {
     margin: 0;
   }
+  .bb-transcript__clock {
+    font-variant-numeric: tabular-nums;
+  }
   .bb-transcript__text[data-folded="true"] {
     display: -webkit-box;
     -webkit-box-orient: vertical;

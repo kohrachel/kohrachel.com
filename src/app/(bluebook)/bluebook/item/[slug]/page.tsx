@@ -388,6 +388,7 @@ async function EntryRecordings({
           />
           <Transcript
             text={recording.transcript}
+            durationMs={recording.durationMs}
             transcribeUrl={`${basePath}/recordings/${recording.id}/transcribe`}
           />
         </Fragment>
