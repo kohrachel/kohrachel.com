@@ -8,3 +8,7 @@ export * from "./entities/bluebook/mentions";
 export * from "./entities/bluebook/users";
 export * from "./entities/bluebook/sessions";
 export * from "./entities/bluebook/favorites";
+export * from "./entities/bluebook/recordings";
+export * from "./entities/bluebook/transcript-segments";
+export * from "./entities/bluebook/entities";
+export * from "./entities/bluebook/recording-speakers";
