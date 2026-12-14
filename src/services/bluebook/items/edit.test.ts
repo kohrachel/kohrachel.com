@@ -171,7 +171,7 @@ describe.skipIf(!hasDatabase)("editing an item", () => {
         consumedOn: "2023-08-09",
         consumedPrecision: "year",
       }),
-    ).toEqual({ ok: true, itemId: 1 });
+    ).toEqual({ ok: true, itemId: 1, entryId: 3 });
     expect(
       await rows(sql`
         select consumed_on::text as on, consumed_precision as precision
@@ -209,6 +209,7 @@ describe.skipIf(!hasDatabase)("editing an item", () => {
       expect(result).toEqual({
         ok: true,
         itemId: 1,
+        entryId: 3,
         alsoChangedItemIds: [1, 2],
       });
       expect(

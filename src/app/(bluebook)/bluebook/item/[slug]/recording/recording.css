@@ -1,0 +1,355 @@
+/* The record button, the recorder and the recorded clip. In the same layer as
+   components.css, so utilities still win. */
+@layer components {
+  /* Named with .bb-btn so it wins over the base button whichever file loads first. */
+  .bb-btn.bb-btn--record {
+    background: color-mix(in srgb, var(--stamp) 12%, var(--paper-raised));
+    border-color: var(--stamp);
+    border-radius: var(--radius-pill);
+    padding: 0 16px 0 12px;
+  }
+  .bb-btn.bb-btn--record:hover {
+    background: color-mix(in srgb, var(--stamp) 22%, var(--paper-raised));
+  }
+  .bb-btn--record__dot {
+    width: 14px;
+    height: 14px;
+    border-radius: var(--radius-pill);
+    background: var(--stamp);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--stamp) 25%, transparent);
+  }
+  @media (max-width: 480px) {
+    .bb-log__head .bb-btn--record {
+      width: var(--control-h);
+      padding: 0;
+    }
+    .bb-log__head .bb-btn--record__label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+
+  .bb-audio-slot {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 64px;
+  }
+  .bb-audio-slot > * {
+    align-self: stretch;
+  }
+  .bb-audio-slot > .bb-btn--record {
+    align-self: flex-start;
+  }
+  .bb-rec {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 64px;
+    padding: 8px 12px 8px 16px;
+    border: 1px solid var(--stamp);
+    border-radius: var(--radius-md);
+    background-color: color-mix(in srgb, var(--stamp) 5%, var(--paper));
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0 calc(var(--line-pitch) - 1px),
+      color-mix(in srgb, var(--rule) 60%, transparent)
+        calc(var(--line-pitch) - 1px) var(--line-pitch)
+    );
+  }
+  .bb-rec__clock {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+  }
+  .bb-rec__rec {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font: 500 11px/16px var(--font-mono, ui-monospace, monospace);
+    letter-spacing: 0.12em;
+    color: var(--margin-red);
+  }
+  .bb-rec__dot {
+    width: 9px;
+    height: 9px;
+    border-radius: var(--radius-pill);
+    background: var(--margin-red);
+    animation: bb-rec-blink 1.2s ease-in-out infinite;
+  }
+  @keyframes bb-rec-blink {
+    50% {
+      opacity: 0.25;
+    }
+  }
+  .bb-rec__time {
+    font-family: var(--font-stamp);
+    font-size: 32px;
+    line-height: 32px;
+    /* Wide enough for 1:59:59, so a longer clock never pushes the meter. */
+    width: 7ch;
+    color: var(--stamp-ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .bb-rec__level {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    flex: 1;
+    min-width: 0;
+    height: 40px;
+    overflow: hidden;
+  }
+  .bb-rec__level span {
+    flex: none;
+    width: 4px;
+    border-radius: 2px;
+    background: var(--stamp);
+  }
+  .bb-rec__actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    flex: none;
+  }
+  .bb-rec__stop {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--stamp);
+    cursor: pointer;
+  }
+  .bb-rec__stop:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .bb-rec__stop span {
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+    background: var(--paper);
+  }
+  .bb-rec__stop-label {
+    font-size: 12px;
+    color: var(--ink);
+  }
+  .bb-rec--problem {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 4px;
+    border-color: color-mix(in srgb, var(--margin-red) 50%, transparent);
+    background: color-mix(in srgb, var(--margin-red) 8%, var(--paper));
+  }
+  .bb-rec__problem-title {
+    font-weight: 500;
+    font-size: 14px;
+  }
+  .bb-rec__problem-body {
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--ink-muted);
+  }
+  .bb-rec__link {
+    font: inherit;
+    font-size: 12px;
+    color: var(--ink-muted);
+    background: none;
+    border: 0;
+    padding: 0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .bb-rec__link:hover {
+    color: var(--ink);
+  }
+
+  .bb-clip {
+    position: relative;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 64px;
+    padding: 0 16px 0 12px;
+    border: 1px solid var(--tape-blue);
+    border-radius: var(--radius-md);
+    background: var(--paper);
+  }
+  .bb-clip__play {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--cover);
+    cursor: pointer;
+  }
+  .bb-clip__play svg {
+    width: 14px;
+    height: 16px;
+    fill: var(--on-cover);
+  }
+  .bb-clip__wave {
+    display: flex;
+    align-items: center;
+    /* Spread the last few px of width so the bars end flush. */
+    justify-content: space-between;
+    gap: 3px;
+    flex: 1;
+    min-width: 0;
+    height: 36px;
+    overflow: hidden;
+  }
+  .bb-clip__wave span {
+    flex: none;
+    width: 3px;
+    border-radius: 2px;
+    background: color-mix(
+      in srgb,
+      var(--ink) calc(var(--played, 0) * 100%),
+      var(--rule-strong)
+    );
+  }
+  .bb-clip__wave span[data-scrubbed] {
+    background: var(--cover);
+  }
+  .bb-clip__length {
+    flex: none;
+    /* min-width is set inline to the total's length, so the position never
+       makes it grow while playing. */
+    text-align: right;
+    font: 400 14px/20px var(--font-mono, ui-monospace, monospace);
+    font-variant-numeric: tabular-nums;
+  }
+  .bb-clip__tools {
+    display: flex;
+    gap: 12px;
+    flex: none;
+  }
+  .bb-clip--compact {
+    height: 48px;
+    min-height: 48px;
+    max-width: 400px;
+    padding-left: 8px;
+    gap: 12px;
+  }
+  .bb-clip--compact .bb-clip__play {
+    width: 32px;
+    height: 32px;
+  }
+  .bb-clip--compact .bb-clip__wave {
+    height: 28px;
+  }
+
+  /* Two ruled lines tall, so the text under it stays on the lines. */
+  .bb-entry__clips {
+    grid-column: 2;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 0 16px;
+  }
+  .bb-entry__clips > .bb-clip {
+    margin: 4px 0;
+  }
+  .bb-audio-slot > .bb-clip {
+    margin-bottom: 0;
+  }
+  .bb-clip__tools {
+    gap: 2px;
+    margin-right: -8px;
+  }
+  .bb-clip__icon {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--ink-muted);
+    cursor: pointer;
+  }
+  .bb-clip__icon:hover {
+    background: var(--paper-raised);
+    color: var(--ink);
+  }
+  .bb-clip__icon svg {
+    width: 18px;
+    height: 18px;
+  }
+  .bb-clip__icon:focus-visible {
+    outline: 2px solid var(--cover);
+    outline-offset: 1px;
+  }
+  .bb-clip__icon[aria-label="Remove recording"]:hover {
+    color: var(--margin-red);
+  }
+  .bb-rec--warning .bb-rec__time {
+    color: var(--margin-red);
+  }
+  .bb-rec__rec[data-starting] .bb-rec__dot {
+    animation: none;
+    opacity: 0.4;
+  }
+  .bb-rec--warning .bb-rec__rec {
+    color: var(--margin-red);
+  }
+  @media (max-width: 480px) {
+    .bb-rec {
+      gap: 12px;
+    }
+    .bb-rec__rec-label {
+      display: none;
+    }
+    .bb-rec__time {
+      font-size: 24px;
+      line-height: 24px;
+    }
+  }
+  /* The bars must never set the width: they fill what is left, so the row can
+     shrink and the bar count is recomputed from the new width. */
+  .bb-clip__wave,
+  .bb-rec__level {
+    contain: inline-size;
+  }
+  @media (max-width: 480px) {
+    .bb-clip {
+      gap: 8px;
+      padding: 0 8px;
+    }
+    .bb-clip__tools {
+      gap: 0;
+      margin-right: 0;
+    }
+    .bb-clip__icon,
+    .bb-clip--compact .bb-clip__play {
+      width: 40px;
+      height: 40px;
+    }
+  }
+  .bb-clip__wave {
+    cursor: pointer;
+    /* Sideways drags scrub; up and down still scroll the page. */
+    touch-action: pan-y;
+    user-select: none;
+    border-radius: var(--radius-sm);
+  }
+  .bb-clip__wave:focus-visible {
+    outline: 2px solid var(--cover);
+    outline-offset: 2px;
+  }
+}

@@ -17,7 +17,6 @@ import {
 } from "@/lib/bluebook/dates";
 import { formatDateLong } from "@/lib/bluebook/format";
 import {
-  addEntry,
   deleteEntry,
   deleteItem,
   setFavorite,
@@ -35,6 +34,13 @@ import {
   quietButtonClass,
 } from "../../styles";
 import { SubmitForm, SubmitKeys } from "../../submit-form";
+import {
+  audioHint,
+  AudioSlot,
+  RecordButton,
+  useAudioDraft,
+} from "./recording/audio-slot";
+import { useSaveEntry } from "./recording/save-entry";
 
 type EditableItem = {
   id: number;
@@ -345,17 +351,20 @@ export function AddEntryButton({
   /** "Writing as" you, shown while adding. */
   who?: ReactNode;
 }) {
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<"write" | "record" | null>(null);
   if (!adding) {
     return (
-      <button
-        type="button"
-        onClick={() => setAdding(true)}
-        className={outlineButtonClass}
-      >
-        <HugeiconsIcon icon={PlusSignIcon} strokeWidth={1.8} />
-        Add entry
-      </button>
+      <div className="bb-row">
+        <RecordButton onClick={() => setAdding("record")} />
+        <button
+          type="button"
+          onClick={() => setAdding("write")}
+          className={outlineButtonClass}
+        >
+          <HugeiconsIcon icon={PlusSignIcon} strokeWidth={1.8} />
+          Add entry
+        </button>
+      </div>
     );
   }
   return (
@@ -363,40 +372,59 @@ export function AddEntryButton({
       itemId={itemId}
       basePath={basePath}
       who={who}
-      onDone={() => setAdding(false)}
+      startRecording={adding === "record"}
+      onDone={() => setAdding(null)}
     />
   );
 }
 
 /**
- * A date and optional text, saved together. Escape doesn't cancel, since it
- * also closes the `@` picker and would lose the text.
+ * A date with optional text and an optional recording, saved together.
+ * Escape doesn't cancel, since it also closes the `@` picker and would lose
+ * the text.
  */
 function AddEntryForm({
   itemId,
   basePath,
   who,
+  startRecording,
   onDone,
 }: {
   itemId: number;
   basePath: string;
   who?: ReactNode;
+  /** Open with the microphone already recording. */
+  startRecording: boolean;
   onDone: () => void;
 }) {
   const textLabelId = useId();
   const [initial] = useState(today);
   const [consumed, setConsumed] = useState<ConsumedDate | null>(initial);
   const [text, setText] = useState<EntryEditorValue | null>(null);
-  const { error, pending, run } = useEdit();
+  const audio = useAudioDraft(startRecording);
+  const { save, pending, error, entrySaved } = useSaveEntry(onDone);
+  const hasAudio = audio.recording || !!audio.clip;
 
-  function save() {
-    if (!consumed || pending) return;
+  function submit() {
+    if (!consumed || pending || audio.recording) return;
     const content = text && !text.isEmpty ? text.content : undefined;
-    run(() => addEntry({ itemId, ...consumed, content }), onDone);
+    save({ itemId, ...consumed, content }, audio.clip);
+  }
+
+  function submitLabel() {
+    if (pending) return "Saving…";
+    if (entrySaved) return "Upload again";
+    return "Add entry";
+  }
+
+  function cancelLabel() {
+    if (audio.recording) return "Discard recording";
+    if (entrySaved) return "Keep without it";
+    return "Cancel";
   }
 
   return (
-    <SubmitForm className="bb-dateform" onSubmit={save}>
+    <SubmitForm className="bb-dateform" onSubmit={submit}>
       {who}
       <ConsumedField
         initial={initial}
@@ -408,35 +436,38 @@ function AddEntryForm({
           <span className="bb-label" id={textLabelId}>
             What did you think?
           </span>
-          <span className="bb-hint">
-            Optional · type @ to mention something you&apos;ve saved
-          </span>
+          <span className="bb-hint">{audioHint(audio)}</span>
         </span>
+        <AudioSlot audio={audio} />
         <EntryEditor
           onChange={setText}
           excludeItemId={itemId}
           basePath={basePath}
-          placeholder="A line or a page, now or later."
+          placeholder={
+            hasAudio
+              ? "Add a line to go with it, or don’t."
+              : "A line or a page, now or later."
+          }
           labelledBy={textLabelId}
-          autofocus
+          autofocus={!startRecording}
         />
       </div>
       {error && <Notice kind="error" title={error} />}
       <div className="bb-row">
         <button
           type="submit"
-          disabled={pending || !consumed}
+          disabled={pending || !consumed || audio.recording}
           className={buttonClass}
         >
-          {pending ? "Saving…" : "Add entry"}
+          {submitLabel()}
         </button>
         <button
           type="button"
           disabled={pending}
-          onClick={onDone}
+          onClick={audio.recording ? audio.discard : onDone}
           className={quietButtonClass}
         >
-          Cancel
+          {cancelLabel()}
         </button>
         <SubmitKeys />
       </div>

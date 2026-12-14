@@ -17,7 +17,11 @@ import {
   itemPath,
   publicIdFrom,
 } from "@/lib/bluebook/item-path";
-import { canDeleteItem, canEditEntry } from "@/lib/bluebook/permissions";
+import {
+  canDeleteItem,
+  canEditEntry,
+  canPlayRecording,
+} from "@/lib/bluebook/permissions";
 import { sizeOf, thumbnailFrame } from "@/lib/bluebook/thumbnail";
 import { currentUser } from "@/server/bluebook/auth/gate";
 import { getItem } from "@/server/bluebook/items";
@@ -36,6 +40,7 @@ import {
   EntryDateButton,
   ItemTools,
 } from "./owner-tools";
+import { SavedClip } from "./recording/clip-player";
 
 type Props = PageProps<"/bluebook/item/[slug]">;
 type Entry = ItemPageData["entries"][number];
@@ -325,6 +330,11 @@ function EntryLog({
                   </Byline>
                 </p>
               )}
+              {entry.recordings.length > 0 && (
+                <Suspense fallback={null}>
+                  <EntryRecordings entry={entry} />
+                </Suspense>
+              )}
               <Suspense fallback={text}>
                 <OwnerEntry
                   entry={entry}
@@ -354,6 +364,24 @@ async function ViewerStar({ favoritedBy }: { favoritedBy: number[] }) {
 async function canEdit(entry: Entry) {
   const user = await currentUser();
   return !!user && canEditEntry(user, entry.author.id);
+}
+
+/** An entry's recordings, for the people who may hear them. */
+async function EntryRecordings({ entry }: { entry: Entry }) {
+  const user = await currentUser();
+  if (!user || !canPlayRecording(user, entry.author.id)) return null;
+  return (
+    <div className="bb-entry__clips">
+      {entry.recordings.map((recording) => (
+        <SavedClip
+          key={recording.id}
+          recordingId={recording.id}
+          durationMs={recording.durationMs}
+          waveform={recording.waveform}
+        />
+      ))}
+    </div>
+  );
 }
 
 /** "Writing as" you, or whose entry an admin is changing. */

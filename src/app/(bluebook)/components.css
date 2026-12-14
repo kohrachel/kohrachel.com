@@ -626,9 +626,11 @@ textarea.bb-input {
 }
 .bb-log__head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+  /* As tall as its buttons before they load, so nothing shifts when they do. */
+  min-height: var(--control-h);
 }
 .bb-sheet {
   position: relative;
@@ -1977,4 +1979,15 @@ a.bb-linkrow:hover {
   height: var(--chip-h);
   padding: 0 10px;
   color: var(--cover);
+}
+.bb-log__head > .bb-row {
+  animation: bb-fade-in 160ms ease-out;
+}
+@keyframes bb-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.bb-log__head > .bb-dateform {
+  min-width: 0;
 }

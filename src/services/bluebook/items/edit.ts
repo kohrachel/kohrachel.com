@@ -1,7 +1,7 @@
 import "server-only";
 import { and, count, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { entries, items, mentions } from "@/db/schema";
+import { entries, items, mentions, recordings } from "@/db/schema";
 import type { DatePrecision } from "@/domain-types/bluebook/add";
 import type { EditResult } from "@/domain-types/bluebook/edit";
 import { startOfPeriod } from "@/lib/bluebook/dates";
@@ -12,6 +12,7 @@ import {
 } from "@/lib/bluebook/permissions";
 import { cleanEntryContent } from "@/services/bluebook/entries/content";
 import { writeEntryText } from "@/services/bluebook/entries/save-text";
+import { deleteAudio } from "@/services/storage/r2";
 import { setUserFavorite } from "./favorites";
 
 const NOT_FOUND: EditResult = { ok: false, error: "That item doesn't exist." };
@@ -118,10 +119,11 @@ export async function deleteEntryService(
   actor: Actor,
   id: number,
 ): Promise<EditResult> {
-  return db.transaction(async (tx) => {
+  const { result, audioKeys } = await db.transaction(async (tx) => {
+    const refused = (result: EditResult) => ({ result, audioKeys: [] });
     const entry = await findEntry(tx, id);
-    if (!entry) return NO_ENTRY;
-    if (!canEditEntry(actor, entry.userId)) return NOT_YOURS;
+    if (!entry) return refused(NO_ENTRY);
+    if (!canEditEntry(actor, entry.userId)) return refused(NOT_YOURS);
 
     // Locks the item, so two deletes can't both see a second entry.
     await tx
@@ -134,10 +136,10 @@ export async function deleteEntryService(
       .from(entries)
       .where(eq(entries.itemId, entry.itemId));
     if (total <= 1) {
-      return {
+      return refused({
         ok: false,
         error: "This is the only entry. Delete the item instead.",
-      };
+      });
     }
 
     // Items this entry mentions lose it from their "Mentioned in".
@@ -145,13 +147,24 @@ export async function deleteEntryService(
       .select({ targetItemId: mentions.targetItemId })
       .from(mentions)
       .where(eq(mentions.entryId, id));
+    const removed = await tx
+      .delete(recordings)
+      .where(eq(recordings.entryId, id))
+      .returning({ storageKey: recordings.storageKey });
     await tx.delete(entries).where(eq(entries.id, id));
-    return {
+    const result: EditResult = {
       ok: true,
       itemId: entry.itemId,
       alsoChangedItemIds: mentioned.map((mention) => mention.targetItemId),
     };
+    return {
+      result,
+      audioKeys: removed.map((recording) => recording.storageKey),
+    };
   });
+  // The files go once the rows are gone, so a failed delete never orphans a row.
+  if (result.ok) await Promise.allSettled(audioKeys.map(deleteAudio));
+  return result;
 }
 
 /**
@@ -234,9 +247,9 @@ export async function addEntryService(
         consumedPrecision: input.consumedPrecision,
       })
       .returning({ id: entries.id, itemId: entries.itemId });
-    if (!cleaned) return { ok: true, itemId: item.id };
+    if (!cleaned) return { ok: true, itemId: item.id, entryId: entry.id };
 
     const alsoChangedItemIds = await writeEntryText(tx, entry, cleaned);
-    return { ok: true, itemId: item.id, alsoChangedItemIds };
+    return { ok: true, itemId: item.id, entryId: entry.id, alsoChangedItemIds };
   });
 }

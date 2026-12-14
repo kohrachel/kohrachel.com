@@ -43,6 +43,8 @@ export type EditResult =
   | {
       ok: true;
       itemId: number;
+      /** The entry it added. */
+      entryId?: number;
       /** Other items whose pages show the change. */
       alsoChangedItemIds?: number[];
     }
