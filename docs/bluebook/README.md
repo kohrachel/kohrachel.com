@@ -27,6 +27,8 @@ How sign-in and permissions work, and why: Part B of
 
 ## Environment variables
 
+Copy `.env.example` to `.env` and fill it in.
+
 | Variable            | Where          | What it's for                                                                                       |
 | ------------------- | -------------- | --------------------------------------------------------------------------------------------------- |
 | `DATABASE_URL`      | `.env`, Vercel | The database. Scripts and `drizzle-kit` use it too.                                                 |
