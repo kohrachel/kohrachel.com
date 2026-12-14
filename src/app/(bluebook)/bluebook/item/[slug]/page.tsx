@@ -3,7 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
 import type { ItemPageData } from "@/domain-types/bluebook/items";
 import {
   formatDateLong,
@@ -41,6 +41,7 @@ import {
   ItemTools,
 } from "./owner-tools";
 import { SavedClip } from "./recording/clip-player";
+import { Transcript } from "./recording/transcript";
 
 type Props = PageProps<"/bluebook/item/[slug]">;
 type Entry = ItemPageData["entries"][number];
@@ -332,7 +333,7 @@ function EntryLog({
               )}
               {entry.recordings.length > 0 && (
                 <Suspense fallback={null}>
-                  <EntryRecordings entry={entry} />
+                  <EntryRecordings entry={entry} basePath={basePath} />
                 </Suspense>
               )}
               <Suspense fallback={text}>
@@ -367,18 +368,29 @@ async function canEdit(entry: Entry) {
 }
 
 /** An entry's recordings, for the people who may hear them. */
-async function EntryRecordings({ entry }: { entry: Entry }) {
+async function EntryRecordings({
+  entry,
+  basePath,
+}: {
+  entry: Entry;
+  basePath: string;
+}) {
   const user = await currentUser();
   if (!user || !canPlayRecording(user, entry.author.id)) return null;
   return (
     <div className="bb-entry__clips">
       {entry.recordings.map((recording) => (
-        <SavedClip
-          key={recording.id}
-          recordingId={recording.id}
-          durationMs={recording.durationMs}
-          waveform={recording.waveform}
-        />
+        <Fragment key={recording.id}>
+          <SavedClip
+            recordingId={recording.id}
+            durationMs={recording.durationMs}
+            waveform={recording.waveform}
+          />
+          <Transcript
+            text={recording.transcript}
+            transcribeUrl={`${basePath}/recordings/${recording.id}/transcribe`}
+          />
+        </Fragment>
       ))}
     </div>
   );

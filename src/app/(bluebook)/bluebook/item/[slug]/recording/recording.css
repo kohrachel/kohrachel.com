@@ -265,6 +265,33 @@
   .bb-entry__clips > .bb-clip {
     margin: 4px 0;
   }
+  /* The words sit on the ruled lines, tied to their clip by a rule. */
+  .bb-transcript {
+    margin: 0;
+    padding-left: 12px;
+    border-left: 2px solid var(--tape-blue);
+    font: 400 15px/28px var(--font-sans);
+    color: color-mix(in srgb, var(--ink) 80%, var(--ink-muted));
+  }
+  .bb-transcript--quiet {
+    color: var(--ink-muted);
+  }
+  .bb-transcript__text {
+    margin: 0;
+  }
+  .bb-transcript__text[data-folded="true"] {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 5;
+    overflow: hidden;
+  }
+  .bb-transcript .bb-rec__link {
+    font-size: 13px;
+  }
+  .bb-transcript--quiet .bb-rec__link {
+    font-size: inherit;
+    color: var(--ink);
+  }
   .bb-audio-slot > .bb-clip {
     margin-bottom: 0;
   }

@@ -27,8 +27,16 @@ export type ItemPageData = ItemAddress & {
     plainText: string;
     contentEditedAt: Date | null;
     author: { id: number; username: string; displayName: string };
-    /** Its uploaded recordings, oldest first. `waveform` is loudness from 0 to 100. */
-    recordings: { id: number; durationMs: number; waveform: number[] | null }[];
+    /**
+     * Its uploaded recordings, oldest first. `waveform` is loudness from 0 to
+     * 100. `transcript` is null until it's transcribed, and empty for silence.
+     */
+    recordings: {
+      id: number;
+      durationMs: number;
+      waveform: number[] | null;
+      transcript: string | null;
+    }[];
   }[];
   /** The items its entries mention, by id. */
   mentionedItems: Record<number, LinkedItem>;

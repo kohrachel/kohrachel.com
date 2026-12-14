@@ -33,6 +33,8 @@ export const recordings = bluebook.table.withRLS(
     // The loudness of each slice of the audio, from 0 to 100, for drawing its waveform.
     waveform: smallint().array(),
     status: recordingStatus().default("uploading").notNull(),
+    // When its transcript was saved. Null until then.
+    transcribedAt: timestamp("transcribed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .default(sql`now()`)
       .notNull(),

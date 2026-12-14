@@ -1,0 +1,1 @@
+ALTER TABLE "bluebook"."recordings" ADD COLUMN "transcribed_at" timestamp with time zone;

@@ -26,3 +26,6 @@ export type FinishRecordingUploadResult =
 
 export type RecordingPlayUrlResult =
   { ok: true; url: string } | { ok: false; error: string };
+
+export type TranscribeRecordingResult =
+  { ok: true; itemId: number } | { ok: false; error: string };
