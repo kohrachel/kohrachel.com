@@ -19,11 +19,11 @@ Every Cloudflare credential, whoever made it.
 | Token | Made by | Used by | Can do | Limited to |
 | --- | --- | --- | --- | --- |
 | `bluebook-terraform` | Hand | Terraform | Manage R2, create tokens | The account |
-| State bucket key, one per developer | Hand | Terraform | Read and write objects | `bluebook-terraform-state` |
+| `bluebook-terraform-state` | Hand | Terraform | Read and write objects | The `bluebook-terraform-state` bucket |
 | `bluebook-app-workers-ai-dev` | Terraform | The app, in development | Call Workers AI | The account |
 | `bluebook-app-workers-ai-prod` | Terraform | The app, in production | Call Workers AI | The account |
-| `bluebook-app-r2-dev` | Terraform | The app, in development | Read and write objects | `bluebook-audio-dev` |
-| `bluebook-app-r2-prod` | Terraform | The app, in production | Read and write objects | `bluebook-audio-prod` |
+| `bluebook-app-r2-dev` | Terraform | The app, in development | Read and write objects | The `bluebook-audio-dev` bucket |
+| `bluebook-app-r2-prod` | Terraform | The app, in production | Read and write objects | The `bluebook-audio-prod` bucket |
 
 The two made by hand stay that way, since Terraform needs them to start.
 Add a row here whenever a token is added.
