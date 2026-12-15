@@ -1,8 +1,15 @@
 import "server-only";
-import { asc, desc, eq, inArray, max } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, max } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db";
-import { entries, favorites, items, mentions, users } from "@/db/schema";
+import {
+  entries,
+  favorites,
+  items,
+  mentions,
+  recordings,
+  users,
+} from "@/db/schema";
 import type { ItemPageData, LinkedItem } from "@/domain-types/bluebook/items";
 import { mentionedItemIds } from "@/services/bluebook/entries/content";
 import { itemTag } from "./cache-tags";
@@ -58,6 +65,25 @@ export async function getItemService(
     .innerJoin(users, eq(users.id, entries.userId))
     .where(eq(entries.itemId, id))
     .orderBy(desc(entries.consumedOn), desc(entries.id));
+
+  const entryIds = itemEntries.map((entry) => entry.id);
+  const itemRecordings = entryIds.length
+    ? await db
+        .select({
+          id: recordings.id,
+          entryId: recordings.entryId,
+          durationMs: recordings.durationMs,
+          waveform: recordings.waveform,
+        })
+        .from(recordings)
+        .where(
+          and(
+            inArray(recordings.entryId, entryIds),
+            eq(recordings.status, "ready"),
+          ),
+        )
+        .orderBy(asc(recordings.id))
+    : [];
 
   const favoritedBy = (
     await db
@@ -130,6 +156,13 @@ export async function getItemService(
         username: author.username ?? "",
         displayName: author.displayName ?? author.username ?? "",
       },
+      recordings: itemRecordings
+        .filter((recording) => recording.entryId === entry.id)
+        .map(({ id, durationMs, waveform }) => ({
+          id,
+          durationMs: durationMs ?? 0,
+          waveform,
+        })),
     })),
     favoritedBy,
     mentionedItems,
