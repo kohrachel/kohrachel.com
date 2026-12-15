@@ -238,7 +238,9 @@ function Details({
           </>
         )}
         <dt>Entries</dt>
-        <dd>{item.entries.length}</dd>
+        <dd>
+          <EntryCount entries={item.entries} format={String} />
+        </dd>
       </dl>
       <Link
         href={item.normalizedUrl}
@@ -272,7 +274,7 @@ function EntryLog({
       <div className="bb-log__head">
         <div className="bb-log__title">
           <h2 className="bb-section-title">
-            {formatEntryCount(entries.length)}
+            <EntryCount entries={entries} format={formatEntryCount} />
           </h2>
           {writers.length > 1 && (
             <span className="bb-log__who">
@@ -291,7 +293,7 @@ function EntryLog({
       </div>
       <ol className="bb-sheet">
         {entries.map((entry) => {
-          const text = (
+          const text = isAudioOnly(entry) ? null : (
             <EntryText
               content={entry.plainText ? entry.content : null}
               edited={!!entry.contentEditedAt}
@@ -314,7 +316,7 @@ function EntryLog({
               ).toUpperCase()}
             </time>
           );
-          return (
+          const row = (
             <li key={entry.id} className="bb-entry">
               <div className="bb-entry__date">
                 <Suspense fallback={stamp}>
@@ -347,6 +349,12 @@ function EntryLog({
               </Suspense>
             </li>
           );
+          if (!isAudioOnly(entry)) return row;
+          return (
+            <Suspense key={entry.id} fallback={null}>
+              <ForListeners entry={entry}>{row}</ForListeners>
+            </Suspense>
+          );
         })}
       </ol>
     </section>
@@ -366,10 +374,60 @@ async function canEdit(entry: Entry) {
   return !!user && canEditEntry(user, entry.author.id);
 }
 
+/** An entry with a recording and no text, which only its listeners can make anything of. */
+function isAudioOnly(entry: Entry) {
+  return !entry.plainText && entry.recordings.length > 0;
+}
+
+async function canListen(entry: Entry) {
+  const user = await currentUser();
+  return !!user && canPlayRecording(user, entry.author.id);
+}
+
+/** Shows an audio-only entry to the people who may play it, and to no one else. */
+async function ForListeners({
+  entry,
+  children,
+}: {
+  entry: Entry;
+  children: React.ReactNode;
+}) {
+  return (await canListen(entry)) ? children : null;
+}
+
+/** How many entries the viewer sees: everyone's count first, then theirs. */
+function EntryCount({
+  entries,
+  format,
+}: {
+  entries: Entry[];
+  format: (count: number) => string;
+}) {
+  const forEveryone = entries.filter((entry) => !isAudioOnly(entry)).length;
+  if (forEveryone === entries.length) return format(forEveryone);
+  return (
+    <Suspense fallback={format(forEveryone)}>
+      <ViewerEntryCount entries={entries} format={format} />
+    </Suspense>
+  );
+}
+
+async function ViewerEntryCount({
+  entries,
+  format,
+}: {
+  entries: Entry[];
+  format: (count: number) => string;
+}) {
+  const seen = await Promise.all(
+    entries.map(async (entry) => !isAudioOnly(entry) || canListen(entry)),
+  );
+  return format(seen.filter(Boolean).length);
+}
+
 /** An entry's recordings, for the people who may hear them. */
 async function EntryRecordings({ entry }: { entry: Entry }) {
-  const user = await currentUser();
-  if (!user || !canPlayRecording(user, entry.author.id)) return null;
+  if (!(await canListen(entry))) return null;
   return (
     <div className="bb-entry__clips">
       {entry.recordings.map((recording) => (
