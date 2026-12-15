@@ -13,7 +13,12 @@ export const ENTRY_LINK = /^https?:\/\//i;
 /** How many items the `@` picker offers. */
 export const MENTION_PICKER_LIMIT = 8;
 
-export type MentionTarget = { id: number; title: string; platform: string };
+export type MentionTarget = {
+  id: number;
+  title: string;
+  /** `null` for an item without a link. */
+  platform: string | null;
+};
 
 export type SaveEntryTextResult =
   | { ok: true; itemId: number; changedItemIds: number[] }

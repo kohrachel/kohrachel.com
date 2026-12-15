@@ -14,8 +14,12 @@ export function platformGroup(platform: string) {
   return commonPlatformForHost(platform) ?? platform;
 }
 
-/** "YouTube" for a common platform or its group, the domain for any other. */
-export function platformName(platform: string) {
+/**
+ * "YouTube" for a common platform or its group, the domain for any other,
+ * and `null` for an item without a link.
+ */
+export function platformName(platform: string | null) {
+  if (platform === null) return null;
   const common = COMMON_PLATFORMS.includes(platform)
     ? (platform as CommonPlatform)
     : commonPlatformForHost(platform);

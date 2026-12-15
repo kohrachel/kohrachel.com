@@ -46,6 +46,8 @@ export function PasteFlow({
   const [result, setResult] = useState<PreviewResult | null>(null);
   const [draft, setDraft] = useState<Draft>({ title: "", creator: "" });
   const [failed, setFailed] = useState(false);
+  // Filling it in by hand, for something without a link.
+  const [manual, setManual] = useState(false);
   // Remounts the confirm form for each preview, so it starts from that one.
   const [previewCount, setPreviewCount] = useState(0);
   const [pending, startTransition] = useTransition();
@@ -60,6 +62,7 @@ export function PasteFlow({
       setResult(null);
       setDraft({ title: "", creator: "" });
       setFailed(false);
+      setManual(false);
     },
     [],
   );
@@ -73,6 +76,7 @@ export function PasteFlow({
         setDraft(next.ok ? initialDraft(next) : { title: "", creator: "" });
         setPreviewCount((count) => count + 1);
         setFailed(false);
+        setManual(false);
       } catch {
         setResult(null);
         setFailed(true);
@@ -93,6 +97,15 @@ export function PasteFlow({
     setResult(null);
     setDraft({ title: "", creator: "" });
     setFailed(false);
+    setManual(false);
+  }
+
+  function fillInByHand() {
+    setText("");
+    setResult(null);
+    setDraft({ title: "", creator: "" });
+    setFailed(false);
+    setManual(true);
   }
 
   function onSaved({ address }: Saved) {
@@ -142,7 +155,7 @@ export function PasteFlow({
                 {pending ? "Filling in…" : "Autofill"}
               </button>
               <SubmitKeys />
-              {(text || result) && (
+              {(text || result || manual) && (
                 <button
                   type="button"
                   onClick={clear}
@@ -161,6 +174,19 @@ export function PasteFlow({
               )}
             </div>
           </SubmitForm>
+          {!manual && (
+            <p className="bb-autofill__sub">
+              No link, like a book or a film you saw?{" "}
+              <button
+                type="button"
+                onClick={fillInByHand}
+                disabled={pending}
+                className="bb-link cursor-pointer underline"
+              >
+                Fill it in yourself
+              </button>
+            </p>
+          )}
         </section>
 
         {failed && (
@@ -172,7 +198,16 @@ export function PasteFlow({
         {result && !pending && (
           <PreviewView result={result} basePath={basePath} />
         )}
-        {ready && (
+        {manual && !pending && (
+          <ConfirmForm
+            key="manual"
+            preview={null}
+            onSaved={onSaved}
+            onDraftChange={setDraft}
+            basePath={basePath}
+          />
+        )}
+        {ready && !manual && (
           <ConfirmForm
             key={previewCount}
             preview={ready}

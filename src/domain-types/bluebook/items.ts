@@ -10,9 +10,10 @@ export type LinkedItem = (ItemAddress & { title: string }) | null;
 /** An item and its entries, as its page shows them. */
 export type ItemPageData = ItemAddress & {
   id: number;
-  url: string;
-  normalizedUrl: string;
-  platform: string;
+  /** These three are `null` for an item saved without a link. */
+  url: string | null;
+  normalizedUrl: string | null;
+  platform: string | null;
   title: string;
   creator: string | null;
   publishedAt: Date | null;

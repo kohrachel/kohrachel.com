@@ -27,7 +27,7 @@ type Row = {
   slug: string;
   title: string;
   creator: string | null;
-  platform: string;
+  platform: string | null;
   is_favorite: boolean;
   thumbnail_url: unknown;
   duration_seconds: unknown;
@@ -88,7 +88,7 @@ export async function searchItemsService({
       any(
         platforms.map((platform) =>
           platform === OTHER_PLATFORMS
-            ? sql`not ${onAnyCommonPlatform}`
+            ? sql`(i.platform is null or not ${onAnyCommonPlatform})`
             : onPlatform(platform),
         ),
       ),
@@ -188,16 +188,19 @@ function size(width: unknown, height: unknown) {
  * on other sites, and the years with entries, newest first.
  */
 export async function searchFiltersService(): Promise<SearchFilters> {
-  const { rows: platformRows } = await db.execute<{ platform: string }>(sql`
+  const { rows: platformRows } = await db.execute<{
+    platform: string | null;
+  }>(sql`
     select distinct platform from bluebook.items where deleted_at is null`);
   const { rows: yearRows } = await db.execute<{ year: number }>(sql`
     select distinct extract(year from e.consumed_on)::int as year
     from bluebook.entries e
     join bluebook.items i on i.id = e.item_id and i.deleted_at is null
     order by year desc`);
-  const groups = new Set(
-    platformRows.map((row) => platformGroup(row.platform)),
+  const platforms = platformRows.flatMap((row) =>
+    row.platform === null ? [] : [row.platform],
   );
+  const groups = new Set(platforms.map(platformGroup));
   const common = Object.values(CommonPlatform).filter((platform) =>
     groups.has(platform),
   );
@@ -205,7 +208,9 @@ export async function searchFiltersService(): Promise<SearchFilters> {
     platforms: common.sort((a, b) =>
       COMMON_PLATFORM_NAMES[a].localeCompare(COMMON_PLATFORM_NAMES[b]),
     ),
-    hasOtherPlatforms: groups.size > common.length,
+    // Items without a link are filed under other sites.
+    hasOtherPlatforms:
+      groups.size > common.length || platforms.length < platformRows.length,
     years: yearRows.map((row) => row.year),
   };
 }
