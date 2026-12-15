@@ -8,6 +8,7 @@ import {
   items,
   mentions,
   recordings,
+  transcriptSegments,
   users,
 } from "@/db/schema";
 import type { ItemPageData, LinkedItem } from "@/domain-types/bluebook/items";
@@ -74,6 +75,7 @@ export async function getItemService(
           entryId: recordings.entryId,
           durationMs: recordings.durationMs,
           waveform: recordings.waveform,
+          transcribedAt: recordings.transcribedAt,
         })
         .from(recordings)
         .where(
@@ -84,6 +86,23 @@ export async function getItemService(
         )
         .orderBy(asc(recordings.id))
     : [];
+
+  const recordingIds = itemRecordings.map((recording) => recording.id);
+  const segments = recordingIds.length
+    ? await db
+        .select({
+          recordingId: transcriptSegments.recordingId,
+          text: transcriptSegments.text,
+        })
+        .from(transcriptSegments)
+        .where(inArray(transcriptSegments.recordingId, recordingIds))
+        .orderBy(asc(transcriptSegments.position))
+    : [];
+  const transcriptOf = (recordingId: number) =>
+    segments
+      .filter((segment) => segment.recordingId === recordingId)
+      .map((segment) => segment.text)
+      .join(" ");
 
   const favoritedBy = (
     await db
@@ -158,10 +177,11 @@ export async function getItemService(
       },
       recordings: itemRecordings
         .filter((recording) => recording.entryId === entry.id)
-        .map(({ id, durationMs, waveform }) => ({
+        .map(({ id, durationMs, waveform, transcribedAt }) => ({
           id,
           durationMs: durationMs ?? 0,
           waveform,
+          transcript: transcribedAt ? transcriptOf(id) : null,
         })),
     })),
     favoritedBy,

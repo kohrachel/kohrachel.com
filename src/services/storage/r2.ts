@@ -66,6 +66,13 @@ export async function createAudioPlayUrl(key: string): Promise<string> {
   });
 }
 
+/** The file's bytes. */
+export async function readAudio(key: string): Promise<Uint8Array> {
+  const { Body } = await client().send(new GetObjectCommand(object(key)));
+  if (!Body) throw new Error(`No audio at ${key}`);
+  return Body.transformToByteArray();
+}
+
 /** The file's size in bytes, or null if it doesn't exist. */
 export async function audioSize(key: string): Promise<number | null> {
   try {
